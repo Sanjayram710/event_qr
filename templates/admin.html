@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Dashboard</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    table {
+      width: 100%; border-collapse: collapse; margin-top: 20px;
+    }
+    th, td {
+      padding: 10px;
+      border: 1px solid #ccc;
+      text-align: left;
+    }
+    th { background-color: #f4f4f4; }
+    h2 { color: #2c3e50; }
+    input[type="text"] {
+      padding: 6px;
+      font-size: 16px;
+      width: 200px;
+    }
+    button {
+      padding: 8px 12px;
+      margin-left: 10px;
+      background: #3498db;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h2>🧾 Admin Dashboard</h2>
+
+  <form method="get" action="/admin/export">
+    <button type="submit">📥 Export CSV</button>
+  </form>
+
+  <input type="text" id="search-box" placeholder="Search name, role, etc..." onkeyup="filterTable()"/>
+  <button onclick="performSearch()">🔍 Search</button>
+
+  <table id="data-table">
+    <thead>
+      <tr>
+        <th>Name</th><th>Role</th><th>Company</th><th>Team Number</th><th>Team Size</th>
+        <th>Zone</th><th>Hub</th><th>Table</th><th>Scanned Time</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in attendees %}
+        <tr>
+          <td>{{ row[0] }}</td>
+          <td>{{ row[1] }}</td>
+          <td>{{ row[2] }}</td>
+          <td>{{ row[3] }}</td>
+          <td>{{ row[4] }}</td>
+          <td>{{ row[5] }}</td>
+          <td>{{ row[6] }}</td>
+          <td>{{ row[7] }}</td>
+          <td>{{ row[8] }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <script>
+  function filterTable() {
+    const input = document.getElementById("search-box").value.toLowerCase();
+    const rows = document.querySelectorAll("#data-table tbody tr");
+    rows.forEach(row => {
+      const text = row.innerText.toLowerCase();
+      row.style.display = text.includes(input) ? "" : "none";
+    });
+  }
+
+  function fetchLatestData() {
+    const searchText = document.getElementById("search-box").value;
+    if (searchText.trim() !== "") return; // Don't refresh if user is typing
+
+    fetch("/admin/search?query=", {
+      headers: { Authorization: "Basic " + btoa("admin:admin123") }
+    })
+    .then(res => res.json())
+    .then(data => {
+      const tbody = document.querySelector("#data-table tbody");
+      tbody.innerHTML = "";
+      data.results.forEach(row => {
+        const tr = document.createElement("tr");
+        row.forEach(col => {
+          const td = document.createElement("td");
+          td.textContent = col;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    });
+  }
+
+  setInterval(fetchLatestData, 10000); // Auto refresh every 10 seconds
+</script>
+
+</body>
+</html>

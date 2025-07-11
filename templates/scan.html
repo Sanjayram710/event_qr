@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>QR Scanner</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 20px;
+    }
+    #reader { width: 300px; margin: auto; display: none; }
+    #result { margin-top: 20px; font-size: 18px; }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      margin: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h2>📱 QR Code Scanner</h2>
+  <button onclick="startScan()">🎯 Scan QR Code</button>
+  <div id="reader"></div>
+  <div id="result"></div>
+
+  <script>
+    let scanner;
+
+    function startScan() {
+      document.getElementById("reader").style.display = "block";
+      scanner = new Html5Qrcode("reader");
+
+      scanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        qrText => {
+          scanner.stop();
+          document.getElementById("reader").style.display = "none";
+          const data = JSON.parse(qrText);
+
+          const form = new URLSearchParams();
+          form.append("name", data.name);
+          form.append("role", data.role);
+          form.append("company", data.company);
+          form.append("team_number", data.team_number);
+          form.append("team_size", data.team_size);
+
+          fetch("/scan", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: form
+          })
+          .then(res => res.json())
+          .then(data => {
+            if (data.status === "duplicate") {
+              document.getElementById("result").innerHTML = "⚠️ Duplicate Punch";
+            } else if (data.status === "success") {
+              document.getElementById("result").innerHTML = `
+                ✅ <strong>${data.name}</strong><br>
+                🧑‍🤝‍🧑 Team: ${data.team_number} (${data.team_size})<br>
+                🧭 Zone: ${data.zone}, Hub: ${data.hub}, Table: ${data.table}<br>
+                ⏱️ Time: ${data.scanned_time}
+              `;
+            } else {
+              document.getElementById("result").innerHTML = `❌ ${data.message}`;
+            }
+          });
+        },
+        err => console.warn("Scan error:", err)
+      );
+    }
+  </script>
+</body>
+</html>
