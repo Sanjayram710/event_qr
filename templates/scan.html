@@ -46,7 +46,8 @@
           form.append("team_number", data.team_number);
           form.append("team_size", data.team_size);
 
-          fetch("/scan", {
+         fetch("https://event-qr.onrender.com/scan", {
+
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
             body: form
