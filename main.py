@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Form, Request, Depends, HTTPException, status
+from fastapi import FastAPI, Form, Request, Depends, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -12,7 +12,7 @@ security = HTTPBasic()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://event-qr.onrender.com"],  # Replace with ngrok URL if needed
+    allow_origins=["https://event-qr.onrender.com"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -54,6 +54,11 @@ def verify_credentials(credentials: HTTPBasicCredentials = Depends(security)):
         raise HTTPException(status_code=401, detail="Unauthorized", headers={"WWW-Authenticate": "Basic"})
     return credentials
 
+# ✅ Home route for testing Render deployment
+@app.get("/", response_class=HTMLResponse)
+def home(request: Request):
+    return HTMLResponse("<h2>✅ You are on home route</h2>")
+
 @app.get("/scan", response_class=HTMLResponse)
 def scan_page(request: Request):
     return templates.TemplateResponse("scan.html", {"request": request})
@@ -70,15 +75,12 @@ def scan_qr(
         scanned_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         with sqlite3.connect(DB_PATH) as conn:
             cursor = conn.cursor()
-
-            # Check duplicate entry
             cursor.execute("""
                 SELECT * FROM members WHERE name=? AND role=? AND company=? AND team_number=?
             """, (name, role, company, team_number))
             if cursor.fetchone():
                 return JSONResponse({"status": "duplicate", "message": "⚠️ Duplicate punch"})
 
-            # Assign seat
             zone, hub, table_number = assign_seat(cursor, team_number, team_size)
             if not table_number:
                 return JSONResponse({"status": "error", "message": "❌ No seats available"})
@@ -110,7 +112,6 @@ def assign_seat(cursor, team_number, team_size):
     tables_per_hub = 12
     seats_per_table = 8
 
-    # Check if team is already seated
     cursor.execute("SELECT zone, hub, table_number FROM members WHERE team_number = ?", (team_number,))
     existing = cursor.fetchone()
     if existing:
@@ -119,20 +120,16 @@ def assign_seat(cursor, team_number, team_size):
     for zone in range(1, max_zones + 1):
         for hub in range(1, hubs_per_zone + 1):
             for table in range(1, tables_per_hub + 1):
-                # Get current members in the table
                 cursor.execute(
                     "SELECT SUM(team_size) FROM members WHERE zone=? AND hub=? AND table_number=? GROUP BY team_number",
                     (zone, hub, table)
                 )
                 rows = cursor.fetchall()
                 occupied = sum([r[0] for r in rows]) if rows else 0
-
-                # Check if full team can fit
                 if occupied + team_size <= seats_per_table:
                     return zone, hub, table
 
     return None, None, None
-
 
 @app.get("/admin", response_class=HTMLResponse)
 def admin_dashboard(request: Request, credentials: HTTPBasicCredentials = Depends(verify_credentials)):
