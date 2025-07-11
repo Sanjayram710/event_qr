@@ -37,36 +37,46 @@
         qrText => {
           scanner.stop();
           document.getElementById("reader").style.display = "none";
-          const data = JSON.parse(qrText);
 
-          const form = new URLSearchParams();
-          form.append("name", data.name);
-          form.append("role", data.role);
-          form.append("company", data.company);
-          form.append("team_number", data.team_number);
-          form.append("team_size", data.team_size);
+          try {
+            const data = JSON.parse(qrText);
+            const form = new URLSearchParams();
+            form.append("name", data.name);
+            form.append("role", data.role);
+            form.append("company", data.company);
+            form.append("team_number", data.team_number);
+            form.append("team_size", data.team_size);
 
-         fetch("https://event-qr.onrender.com/scan", {
+            fetch("https://event-qr-9hxm.onrender.com/scan", {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: form
+            })
+            .then(res => res.json())
+            .then(data => {
+              console.log("SERVER RESPONSE:", data); // Debug log
+              if (data.status === "duplicate") {
+                document.getElementById("result").innerHTML = "⚠️ Duplicate Punch";
+              } else if (data.status === "success") {
+                document.getElementById("result").innerHTML = `
+                  ✅ <strong>${data.name}</strong><br>
+                  🧑‍🤝‍🧑 Team: ${data.team_number} (${data.team_size})<br>
+                  🧭 Zone: ${data.zone}, Hub: ${data.hub}, Table: ${data.table}<br>
+                  ⏱️ Time: ${data.scanned_time}
+                `;
+              } else {
+                document.getElementById("result").innerHTML = `❌ ${data.message}`;
+              }
+            })
+            .catch(err => {
+              console.error("Fetch error:", err);
+              document.getElementById("result").innerHTML = "❌ Server error or not reachable";
+            });
 
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: form
-          })
-          .then(res => res.json())
-          .then(data => {
-            if (data.status === "duplicate") {
-              document.getElementById("result").innerHTML = "⚠️ Duplicate Punch";
-            } else if (data.status === "success") {
-              document.getElementById("result").innerHTML = `
-                ✅ <strong>${data.name}</strong><br>
-                🧑‍🤝‍🧑 Team: ${data.team_number} (${data.team_size})<br>
-                🧭 Zone: ${data.zone}, Hub: ${data.hub}, Table: ${data.table}<br>
-                ⏱️ Time: ${data.scanned_time}
-              `;
-            } else {
-              document.getElementById("result").innerHTML = `❌ ${data.message}`;
-            }
-          });
+          } catch (e) {
+            console.error("Invalid QR code format", e);
+            document.getElementById("result").innerHTML = "❌ Invalid QR Code format";
+          }
         },
         err => console.warn("Scan error:", err)
       );
