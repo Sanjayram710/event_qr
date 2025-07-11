@@ -12,7 +12,7 @@ security = HTTPBasic()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Replace with ngrok URL if needed
+    allow_origins=["https://event-qr.onrender.com"],  # Replace with ngrok URL if needed
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
