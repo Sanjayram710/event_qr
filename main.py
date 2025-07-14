@@ -52,12 +52,10 @@ def init_db():
 
 init_db()
 
-# Home route
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     return templates.TemplateResponse("scan.html", {"request": request})
 
-# QR Scan endpoint
 @app.post("/scan")
 async def scan_member(
     name: str = Form(...),
@@ -69,13 +67,11 @@ async def scan_member(
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
 
-    # Check for duplicate
     c.execute("SELECT * FROM scanned_members WHERE name = ?", (name,))
     if c.fetchone():
         conn.close()
         return JSONResponse({"status": "duplicate"})
 
-    # Assign zone, hub, table
     zone, hub, table_no = assign_table(c, team_number, team_size)
 
     if not table_no:
@@ -110,9 +106,6 @@ async def scan_member(
 async def scan_page(request: Request):
     return templates.TemplateResponse("scan.html", {"request": request})
 
-
-
-# Admin dashboard
 @app.get("/admin", response_class=HTMLResponse)
 async def admin_dashboard(request: Request):
     conn = sqlite3.connect(DB_PATH)
@@ -139,7 +132,6 @@ async def admin_dashboard(request: Request):
         "not_attended": not_attended
     })
 
-# View members who have NOT attended
 @app.get("/admin/missing", response_class=HTMLResponse)
 async def missing_members(request: Request):
     conn = sqlite3.connect(DB_PATH)
@@ -167,20 +159,17 @@ async def missing_members(request: Request):
     return templates.TemplateResponse("missing.html", {"request": request, "members": missing})
 
 
-# Table assignment logic
 def assign_table(cursor, team_number, team_size):
     zones = 4
     hubs_per_zone = 5
     tables_per_hub = 12
     seats_per_table = 8
 
-    # Check if this team is already assigned
     cursor.execute("SELECT zone, hub, table_no FROM scanned_members WHERE team_number = ?", (team_number,))
     assigned = cursor.fetchone()
     if assigned:
         return assigned
 
-    # Try assigning
     for zone in range(1, zones + 1):
         for hub in range(1, hubs_per_zone + 1):
             for table in range(1, tables_per_hub + 1):
