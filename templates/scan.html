@@ -1,72 +1,102 @@
-<!-- templates/scan.html -->
 <!DOCTYPE html>
 <html>
 <head>
-  <title>QR Code Scanner</title>
+  <meta charset="UTF-8">
+  <title>📷 QR Code Scanner</title>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <style>
-    body { font-family: Arial; text-align: center; padding: 40px; }
-    .output-box { margin-top: 20px; padding: 15px; border: 1px solid #ddd; display: none; }
-    #message { font-weight: bold; }
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 30px;
+    }
+    #reader {
+      width: 300px;
+      margin: auto;
+    }
+    .output-box {
+      margin-top: 20px;
+      padding: 15px;
+      border: 1px solid #ccc;
+      display: none;
+    }
+    .success { color: green; }
+    .error { color: red; }
   </style>
 </head>
 <body>
-  <h1>📷 Scan QR Code</h1>
-  <input type="file" id="qr-input" accept="image/*">
-  <div class="output-box" id="output-box">
-    <p id="message"></p>
+  <h2>📷 Scan Your QR Code</h2>
+  <div id="reader"></div>
+
+  <div class="output-box" id="result-box">
+    <p id="status" class=""></p>
     <div id="details"></div>
   </div>
 
   <script>
-    document.getElementById("qr-input").addEventListener("change", async function () {
-      const file = this.files[0];
-      if (!file) return;
+    function onScanSuccess(decodedText, decodedResult) {
+      // Pause scanning after first successful scan
+      html5QrcodeScanner.clear();
 
-      const text = await file.text();  // Simulate QR code scan from file
-
-      const fields = text.split(","); // Adjust format if needed
+      const fields = decodedText.split(",");
       if (fields.length < 5) {
-        alert("Invalid QR code data.");
+        showResult("❌ Invalid QR data format", "error");
         return;
       }
 
-      const [name, role, company, team_number, team_size] = fields;
-
+      const [name, role, company, team_number, team_size] = fields.map(f => f.trim());
       const formData = new FormData();
-      formData.append("name", name.trim());
-      formData.append("role", role.trim());
-      formData.append("company", company.trim());
-      formData.append("team_number", team_number.trim());
-      formData.append("team_size", team_size.trim());
+      formData.append("name", name);
+      formData.append("role", role);
+      formData.append("company", company);
+      formData.append("team_number", team_number);
+      formData.append("team_size", team_size);
 
-      const response = await fetch("/scan", {
+      fetch("/scan", {
         method: "POST",
         body: formData
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === "duplicate") {
+          showResult("⚠️ Already Scanned!", "error");
+        } else if (data.status === "success") {
+          const info = `
+            <p><b>Name:</b> ${data.name}</p>
+            <p><b>Team:</b> ${data.team_number} (Size: ${data.team_size})</p>
+            <p><b>Zone:</b> ${data.zone}, <b>Hub:</b> ${data.hub}, <b>Table:</b> ${data.table}</p>
+            <p><b>Time:</b> ${data.scanned_time}</p>
+          `;
+          showResult("✅ Scan Successful!", "success", info);
+        } else {
+          showResult("❌ " + data.message, "error");
+        }
+      })
+      .catch(err => {
+        showResult("❌ Network error", "error");
+        console.error(err);
       });
+    }
 
-      const result = await response.json();
-      const box = document.getElementById("output-box");
-      const msg = document.getElementById("message");
-      const details = document.getElementById("details");
+    function showResult(message, statusClass, details = "") {
+      const resultBox = document.getElementById("result-box");
+      const status = document.getElementById("status");
+      const detailBox = document.getElementById("details");
 
-      if (result.status === "duplicate") {
-        msg.textContent = "⚠️ Already Scanned!";
-        box.style.display = "block";
-      } else if (result.status === "success") {
-        msg.textContent = "✅ Scan Successful!";
-        details.innerHTML = `
-          <p><b>Name:</b> ${result.name}</p>
-          <p><b>Team:</b> ${result.team_number} (Size: ${result.team_size})</p>
-          <p><b>Zone:</b> ${result.zone}, <b>Hub:</b> ${result.hub}, <b>Table:</b> ${result.table}</p>
-          <p><b>Time:</b> ${result.scanned_time}</p>
-        `;
-        box.style.display = "block";
-      } else {
-        msg.textContent = "❌ Error: " + result.message;
-        box.style.display = "block";
-      }
-    });
+      status.textContent = message;
+      status.className = statusClass;
+      detailBox.innerHTML = details;
+      resultBox.style.display = "block";
+    }
+
+    // Start camera scanner
+    const html5QrcodeScanner = new Html5QrcodeScanner(
+      "reader", 
+      { fps: 10, qrbox: 250, aspectRatio: 1.0 },
+      false
+    );
+
+    html5QrcodeScanner.render(onScanSuccess);
   </script>
 </body>
 </html>
-
