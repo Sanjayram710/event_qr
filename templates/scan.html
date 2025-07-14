@@ -1,39 +1,58 @@
+<!-- templates/scan.html -->
 <!DOCTYPE html>
 <html>
 <head>
   <title>QR Scanner</title>
   <style>
-    body { font-family: Arial, sans-serif; text-align: center; padding: 30px; }
-    video { width: 100%; max-width: 400px; }
+    body { font-family: Arial, sans-serif; text-align: center; padding: 20px; }
+    video { width: 100%; max-width: 400px; border: 2px solid #444; margin-top: 20px; }
     .output-box { margin-top: 20px; padding: 15px; border: 1px solid #ccc; display: none; }
-    #message { font-weight: bold; }
+    #message { font-weight: bold; font-size: 1.2em; margin-bottom: 10px; }
   </style>
 </head>
 <body>
   <h1>📷 QR Code Scanner</h1>
   <video id="preview" autoplay></video>
-
   <div class="output-box" id="output-box">
-    <p id="message"></p>
+    <div id="message"></div>
     <div id="details"></div>
   </div>
 
-  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
   <script>
+    const scanner = new Html5Qrcode("preview");
     const outputBox = document.getElementById("output-box");
     const message = document.getElementById("message");
     const details = document.getElementById("details");
 
-    function handleResult(decodedText) {
-      const fields = decodedText.split(",");
+    function startScanner() {
+      Html5Qrcode.getCameras().then(cameras => {
+        if (cameras && cameras.length) {
+          const backCamera = cameras.find(cam => cam.label.toLowerCase().includes('back')) || cameras[0];
+          scanner.start(
+            { deviceId: { exact: backCamera.id } },
+            { fps: 10, qrbox: 250 },
+            qrCodeMessage => {
+              scanner.stop();
+              handleScan(qrCodeMessage);
+            },
+            error => {}
+          );
+        } else {
+          alert("No camera found");
+        }
+      }).catch(err => alert("Camera access error: " + err));
+    }
+
+    function handleScan(data) {
+      const fields = data.split(",");
       if (fields.length < 5) {
-        message.textContent = "❌ Invalid QR Code Format";
+        message.innerText = "❌ Invalid QR code data";
         outputBox.style.display = "block";
         return;
       }
 
       const [name, role, company, team_number, team_size] = fields.map(f => f.trim());
-
       const formData = new FormData();
       formData.append("name", name);
       formData.append("role", role);
@@ -47,14 +66,10 @@
       })
       .then(res => res.json())
       .then(result => {
-        console.log(result); // ✅ Debug
-        outputBox.style.display = "block";
-
         if (result.status === "duplicate") {
-          message.textContent = "⚠️ Already Scanned!";
-          details.innerHTML = "";
+          message.innerText = "⚠️ Already Scanned";
         } else if (result.status === "success") {
-          message.textContent = "✅ Scan Successful!";
+          message.innerText = "✅ Scan Successful";
           details.innerHTML = `
             <p><b>Name:</b> ${result.name}</p>
             <p><b>Team:</b> ${result.team_number} (Size: ${result.team_size})</p>
@@ -62,23 +77,17 @@
             <p><b>Time:</b> ${result.scanned_time}</p>
           `;
         } else {
-          message.textContent = "❌ " + (result.message || "Error");
-          details.innerHTML = "";
+          message.innerText = "❌ " + (result.message || "Scan failed");
         }
+        outputBox.style.display = "block";
+      })
+      .catch(err => {
+        message.innerText = "❌ Network error";
+        outputBox.style.display = "block";
       });
     }
 
-    const html5QrCode = new Html5Qrcode("preview");
-    Html5Qrcode.getCameras().then(cameras => {
-      if (cameras && cameras.length) {
-        const backCamera = cameras.find(c => c.label.toLowerCase().includes("back")) || cameras[0];
-        html5QrCode.start(
-          backCamera.id,
-          { fps: 10, qrbox: 250 },
-          handleResult
-        );
-      }
-    });
+    window.onload = startScanner;
   </script>
 </body>
 </html>
