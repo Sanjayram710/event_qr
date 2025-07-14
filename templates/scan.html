@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <title>📷 QR Code Scanner</title>
-  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -11,7 +11,8 @@
       padding: 30px;
     }
     #reader {
-      width: 300px;
+      width: 100%;
+      max-width: 400px;
       margin: auto;
     }
     .output-box {
@@ -25,7 +26,7 @@
   </style>
 </head>
 <body>
-  <h2>📷 Scan Your QR Code</h2>
+  <h2>📷 Scan QR Code</h2>
   <div id="reader"></div>
 
   <div class="output-box" id="result-box">
@@ -34,17 +35,28 @@
   </div>
 
   <script>
-    function onScanSuccess(decodedText, decodedResult) {
-      // Pause scanning after first successful scan
-      html5QrcodeScanner.clear();
+    function showResult(message, statusClass, details = "") {
+      const resultBox = document.getElementById("result-box");
+      const status = document.getElementById("status");
+      const detailBox = document.getElementById("details");
 
-      const fields = decodedText.split(",");
-      if (fields.length < 5) {
-        showResult("❌ Invalid QR data format", "error");
+      status.textContent = message;
+      status.className = statusClass;
+      detailBox.innerHTML = details;
+      resultBox.style.display = "block";
+    }
+
+    function onScanSuccess(decodedText, decodedResult) {
+      html5QrCode.stop(); // Stop scanning after success
+
+      const parts = decodedText.split(",");
+      if (parts.length < 5) {
+        showResult("❌ Invalid QR format", "error");
         return;
       }
 
-      const [name, role, company, team_number, team_size] = fields.map(f => f.trim());
+      const [name, role, company, team_number, team_size] = parts.map(x => x.trim());
+
       const formData = new FormData();
       formData.append("name", name);
       formData.append("role", role);
@@ -59,44 +71,40 @@
       .then(res => res.json())
       .then(data => {
         if (data.status === "duplicate") {
-          showResult("⚠️ Already Scanned!", "error");
+          showResult("⚠️ Already Scanned", "error");
         } else if (data.status === "success") {
-          const info = `
+          showResult("✅ Scan Successful", "success", `
             <p><b>Name:</b> ${data.name}</p>
             <p><b>Team:</b> ${data.team_number} (Size: ${data.team_size})</p>
             <p><b>Zone:</b> ${data.zone}, <b>Hub:</b> ${data.hub}, <b>Table:</b> ${data.table}</p>
             <p><b>Time:</b> ${data.scanned_time}</p>
-          `;
-          showResult("✅ Scan Successful!", "success", info);
+          `);
         } else {
           showResult("❌ " + data.message, "error");
         }
       })
       .catch(err => {
-        showResult("❌ Network error", "error");
+        showResult("❌ Network Error", "error");
         console.error(err);
       });
     }
 
-    function showResult(message, statusClass, details = "") {
-      const resultBox = document.getElementById("result-box");
-      const status = document.getElementById("status");
-      const detailBox = document.getElementById("details");
+    const html5QrCode = new Html5Qrcode("reader");
 
-      status.textContent = message;
-      status.className = statusClass;
-      detailBox.innerHTML = details;
-      resultBox.style.display = "block";
-    }
-
-    // Start camera scanner
-    const html5QrcodeScanner = new Html5QrcodeScanner(
-      "reader", 
-      { fps: 10, qrbox: 250, aspectRatio: 1.0 },
-      false
-    );
-
-    html5QrcodeScanner.render(onScanSuccess);
+    Html5Qrcode.getCameras().then(devices => {
+      const backCam = devices.find(device => /back|rear/i.test(device.label)) || devices[0];
+      html5QrCode.start(
+        backCam.id,
+        {
+          fps: 10,
+          qrbox: { width: 250, height: 250 }
+        },
+        onScanSuccess
+      );
+    }).catch(err => {
+      console.error("Camera error:", err);
+      alert("Camera not accessible.");
+    });
   </script>
 </body>
 </html>
