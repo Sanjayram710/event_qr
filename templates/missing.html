@@ -1,47 +1,14 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Members Yet to Attend</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      padding: 30px;
-      background-color: #f4f4f4;
-    }
-    h2 {
-      text-align: center;
-      margin-bottom: 20px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      background-color: #fff;
-    }
-    th, td {
-      border: 1px solid #ddd;
-      padding: 12px;
-      text-align: center;
-    }
-    th {
-      background-color: #007BFF;
-      color: white;
-    }
-    tr:nth-child(even) {
-      background-color: #f9f9f9;
-    }
-    a {
-      display: block;
-      text-align: center;
-      margin-top: 20px;
-      text-decoration: none;
-      color: #007BFF;
-    }
-  </style>
+  <title>Missing Members</title>
+  <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <h2>⏳ Members Who Have Not Yet Attended</h2>
+  <h1>❌ Members Yet to Attend</h1>
+  <a href="/admin">⬅️ Back to Dashboard</a>
 
-  <table>
+  <table border="1">
     <tr>
       <th>Name</th>
       <th>Role</th>
@@ -51,15 +18,13 @@
     </tr>
     {% for member in members %}
     <tr>
-      <td>{{ member['name'] }}</td>
-      <td>{{ member['role'] }}</td>
-      <td>{{ member['company'] }}</td>
-      <td>{{ member['team_number'] }}</td>
-      <td>{{ member['team_size'] }}</td>
+      <td>{{ member.name }}</td>
+      <td>{{ member.role }}</td>
+      <td>{{ member.company }}</td>
+      <td>{{ member.team_number }}</td>
+      <td>{{ member.team_size }}</td>
     </tr>
     {% endfor %}
   </table>
-
-  <a href="/admin">← Back to Dashboard</a>
 </body>
 </html>

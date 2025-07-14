@@ -2,72 +2,44 @@
 <html>
 <head>
   <title>Admin Dashboard</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      padding: 30px;
-      background-color: #f8f8f8;
-      color: #333;
-    }
-    h2 {
-      text-align: center;
-      margin-bottom: 30px;
-    }
-    .stats-box {
-      display: flex;
-      justify-content: center;
-      gap: 40px;
-      margin-bottom: 30px;
-    }
-    .card {
-      background-color: #fff;
-      border-radius: 10px;
-      padding: 20px 30px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-      text-align: center;
-    }
-    .card h3 {
-      margin: 10px 0;
-      font-size: 28px;
-    }
-    .card p {
-      font-size: 16px;
-      color: #666;
-    }
-    .link {
-      text-align: center;
-      margin-top: 20px;
-    }
-    a {
-      text-decoration: none;
-      color: #0066cc;
-      font-weight: bold;
-    }
-    a:hover {
-      text-decoration: underline;
-    }
-  </style>
+  <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <h2>📊 Event Attendance Dashboard</h2>
+  <h1>Admin Dashboard</h1>
 
-  <div class="stats-box">
-    <div class="card">
-      <h3>{{ total }}</h3>
-      <p>🧑‍💼 Total Members</p>
-    </div>
-    <div class="card">
-      <h3>{{ attended }}</h3>
-      <p>✅ Attended Members</p>
-    </div>
-    <div class="card">
-      <h3>{{ to_attend }}</h3>
-      <p>⏳ Yet to Attend</p>
-    </div>
+  <div>
+    <p><strong>Total Members:</strong> {{ total }}</p>
+    <p><strong>Attended:</strong> {{ attended }}</p>
+    <p><strong>Yet to Attend:</strong> {{ not_attended }}</p>
+    <p><a href="/admin/missing">📄 View Members Yet to Attend</a></p>
   </div>
 
-  <div class="link">
-    <a href="/admin/missing">📋 View Members Yet to Attend</a>
-  </div>
+  <h2>✅ Scanned Members</h2>
+  <table border="1">
+    <tr>
+      <th>Name</th>
+      <th>Role</th>
+      <th>Company</th>
+      <th>Team #</th>
+      <th>Team Size</th>
+      <th>Zone</th>
+      <th>Hub</th>
+      <th>Table</th>
+      <th>Scanned Time</th>
+    </tr>
+    {% for row in scanned_members %}
+    <tr>
+      <td>{{ row[1] }}</td>
+      <td>{{ row[2] }}</td>
+      <td>{{ row[3] }}</td>
+      <td>{{ row[4] }}</td>
+      <td>{{ row[5] }}</td>
+      <td>{{ row[6] }}</td>
+      <td>{{ row[7] }}</td>
+      <td>{{ row[8] }}</td>
+      <td>{{ row[9] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
 </body>
 </html>

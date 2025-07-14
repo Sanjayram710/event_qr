@@ -1,82 +1,218 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <title>QR Scanner</title>
-  <script src="https://unpkg.com/html5-qrcode"></script>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      text-align: center;
-      padding: 20px;
-    }
-    #reader { width: 300px; margin: auto; display: none; }
-    #result { margin-top: 20px; font-size: 18px; }
-    button {
-      padding: 10px 20px;
-      font-size: 16px;
-      margin: 10px;
-    }
-  </style>
-</head>
-<body>
-  <h2>📱 QR Code Scanner</h2>
-  <button onclick="startScan()">🎯 Scan QR Code</button>
-  <div id="reader"></div>
-  <div id="result"></div>
+from fastapi import FastAPI, Request, Form
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from fastapi.middleware.cors import CORSMiddleware
+import sqlite3, os
+from datetime import datetime
+import pandas as pd
+from print_label import print_attendee_label
 
-  <script>
-    let scanner;
+app = FastAPI()
 
-    function startScan() {
-      document.getElementById("reader").style.display = "block";
-      scanner = new Html5Qrcode("reader");
+# ✅ CORS to allow scanning from phone
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # For Render deployment. You can restrict this if needed.
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-      scanner.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 250, height: 250 } },
-        qrText => {
-          console.log("QR Text:", qrText);
-          scanner.stop();
-          document.getElementById("reader").style.display = "none";
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
+app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
 
-          const data = JSON.parse(qrText);
+DB_PATH = os.path.join(BASE_DIR, "event.db")
 
-          const form = new URLSearchParams();
-          form.append("name", data.name);
-          form.append("role", data.role);
-          form.append("company", data.company);
-          form.append("team_number", data.team_number);
-          form.append("team_size", data.team_size);
+# ✅ Initialize database and load members.xlsx if all_members is empty
+def init_db():
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
 
-          fetch("https://event-qr-9hxm.onrender.com/scan", {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: form
-          })
-          .then(res => res.json())
-          .then(data => {
-            console.log("Server response:", data);
-            if (data.status === "duplicate") {
-              document.getElementById("result").innerHTML = "⚠️ Duplicate Punch";
-            } else if (data.status === "success") {
-              document.getElementById("result").innerHTML = `
-                ✅ <strong>${data.name}</strong><br>
-                🧑‍🤝‍🧑 Team: ${data.team_number} (${data.team_size})<br>
-                🧭 Zone: ${data.zone}, Hub: ${data.hub}, Table: ${data.table}<br>
-                ⏱️ Time: ${data.scanned_time}
-              `;
-            } else {
-              document.getElementById("result").innerHTML = `❌ ${data.message}`;
-            }
-          })
-          .catch(err => {
-            console.error("Fetch error:", err);
-            document.getElementById("result").innerHTML = `❌ Network or server error.`;
-          });
-        },
-        err => console.warn("Scan error:", err)
-      );
-    }
-  </script>
-</body>
-</html>
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS scanned_members (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT,
+            role TEXT,
+            company TEXT,
+            team_number TEXT,
+            team_size INTEGER,
+            zone TEXT,
+            hub TEXT,
+            table_no TEXT,
+            scanned_time TEXT
+        )
+    """)
+
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS all_members (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT,
+            role TEXT,
+            company TEXT,
+            team_number TEXT,
+            team_size INTEGER
+        )
+    """)
+
+    c.execute("SELECT COUNT(*) FROM all_members")
+    count = c.fetchone()[0]
+
+    if count == 0:
+        excel_path = os.path.join(BASE_DIR, "members.xlsx")
+        if os.path.exists(excel_path):
+            try:
+                df = pd.read_excel(excel_path)
+                df = df.dropna(subset=["NAME", "TEAM NUMBER", "TEAM SIZE"])
+                for _, row in df.iterrows():
+                    c.execute("""
+                        INSERT INTO all_members (name, role, company, team_number, team_size)
+                        VALUES (?, ?, ?, ?, ?)
+                    """, (
+                        row["NAME"],
+                        row["ROLE"],
+                        row["COMPANY"],
+                        str(row["TEAM NUMBER"]),
+                        int(row["TEAM SIZE"])
+                    ))
+                print("✅ Imported members.xlsx into all_members table.")
+            except Exception as e:
+                print("❌ Failed to import members.xlsx:", e)
+        else:
+            print("⚠️ members.xlsx not found.")
+
+    conn.commit()
+    conn.close()
+
+init_db()
+
+@app.get("/", response_class=HTMLResponse)
+async def home(request: Request):
+    return templates.TemplateResponse("scan.html", {"request": request})
+
+@app.get("/scan", response_class=HTMLResponse)
+async def scan_page(request: Request):
+    return templates.TemplateResponse("scan.html", {"request": request})
+
+@app.post("/scan")
+async def scan_member(
+    name: str = Form(...),
+    role: str = Form(...),
+    company: str = Form(...),
+    team_number: str = Form(...),
+    team_size: int = Form(...)
+):
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+
+    c.execute("SELECT * FROM scanned_members WHERE name = ?", (name,))
+    if c.fetchone():
+        conn.close()
+        return JSONResponse({"status": "duplicate"})
+
+    zone, hub, table_no = assign_table(c, team_number, team_size)
+
+    if not table_no:
+        conn.close()
+        return JSONResponse({"status": "error", "message": "No seats available"})
+
+    scanned_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    c.execute("""
+        INSERT INTO scanned_members (name, role, company, team_number, team_size, zone, hub, table_no, scanned_time)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (name, role, company, team_number, team_size, zone, hub, table_no, scanned_time))
+
+    conn.commit()
+    conn.close()
+
+    print_attendee_label(name, role, company, zone, hub, table_no)
+
+    return JSONResponse({
+        "status": "success",
+        "name": name,
+        "team_number": team_number,
+        "team_size": team_size,
+        "zone": zone,
+        "hub": hub,
+        "table": table_no,
+        "scanned_time": scanned_time
+    })
+
+@app.get("/admin", response_class=HTMLResponse)
+async def admin_dashboard(request: Request):
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+
+    c.execute("SELECT * FROM scanned_members")
+    scanned_members = c.fetchall()
+
+    c.execute("SELECT COUNT(*) FROM all_members")
+    total = c.fetchone()[0]
+
+    c.execute("SELECT COUNT(*) FROM scanned_members")
+    attended = c.fetchone()[0]
+
+    not_attended = total - attended
+
+    conn.close()
+
+    return templates.TemplateResponse("admin.html", {
+        "request": request,
+        "scanned_members": scanned_members,
+        "total": total,
+        "attended": attended,
+        "not_attended": not_attended
+    })
+
+@app.get("/admin/missing", response_class=HTMLResponse)
+async def missing_members(request: Request):
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+
+    c.execute("SELECT name, role, company, team_number, team_size FROM all_members")
+    all_members = c.fetchall()
+
+    c.execute("SELECT name FROM scanned_members")
+    scanned = set(name[0] for name in c.fetchall())
+
+    conn.close()
+
+    missing = [
+        {
+            "name": row[0],
+            "role": row[1],
+            "company": row[2],
+            "team_number": row[3],
+            "team_size": row[4]
+        }
+        for row in all_members if row[0] not in scanned
+    ]
+
+    return templates.TemplateResponse("missing.html", {"request": request, "members": missing})
+
+def assign_table(cursor, team_number, team_size):
+    zones = 4
+    hubs_per_zone = 5
+    tables_per_hub = 12
+    seats_per_table = 8
+
+    cursor.execute("SELECT zone, hub, table_no FROM scanned_members WHERE team_number = ?", (team_number,))
+    assigned = cursor.fetchone()
+    if assigned:
+        return assigned
+
+    for zone in range(1, zones + 1):
+        for hub in range(1, hubs_per_zone + 1):
+            for table in range(1, tables_per_hub + 1):
+                cursor.execute("""
+                    SELECT SUM(team_size) FROM scanned_members
+                    WHERE zone=? AND hub=? AND table_no=?
+                """, (zone, hub, table))
+                current = cursor.fetchone()[0] or 0
+
+                if current + team_size <= seats_per_table:
+                    return str(zone), str(hub), str(table)
+
+    return None, None, None
