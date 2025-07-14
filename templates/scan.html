@@ -1,61 +1,38 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta charset="UTF-8">
-  <title>📷 QR Code Scanner</title>
-  <script src="https://unpkg.com/html5-qrcode"></script>
+  <title>QR Scanner</title>
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      text-align: center;
-      padding: 30px;
-    }
-    #reader {
-      width: 100%;
-      max-width: 400px;
-      margin: auto;
-    }
-    .output-box {
-      margin-top: 20px;
-      padding: 15px;
-      border: 1px solid #ccc;
-      display: none;
-    }
-    .success { color: green; }
-    .error { color: red; }
+    body { font-family: Arial, sans-serif; text-align: center; padding: 30px; }
+    video { width: 100%; max-width: 400px; }
+    .output-box { margin-top: 20px; padding: 15px; border: 1px solid #ccc; display: none; }
+    #message { font-weight: bold; }
   </style>
 </head>
 <body>
-  <h2>📷 Scan QR Code</h2>
-  <div id="reader"></div>
+  <h1>📷 QR Code Scanner</h1>
+  <video id="preview" autoplay></video>
 
-  <div class="output-box" id="result-box">
-    <p id="status" class=""></p>
+  <div class="output-box" id="output-box">
+    <p id="message"></p>
     <div id="details"></div>
   </div>
 
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <script>
-    function showResult(message, statusClass, details = "") {
-      const resultBox = document.getElementById("result-box");
-      const status = document.getElementById("status");
-      const detailBox = document.getElementById("details");
+    const outputBox = document.getElementById("output-box");
+    const message = document.getElementById("message");
+    const details = document.getElementById("details");
 
-      status.textContent = message;
-      status.className = statusClass;
-      detailBox.innerHTML = details;
-      resultBox.style.display = "block";
-    }
-
-    function onScanSuccess(decodedText, decodedResult) {
-      html5QrCode.stop(); // Stop scanning after success
-
-      const parts = decodedText.split(",");
-      if (parts.length < 5) {
-        showResult("❌ Invalid QR format", "error");
+    function handleResult(decodedText) {
+      const fields = decodedText.split(",");
+      if (fields.length < 5) {
+        message.textContent = "❌ Invalid QR Code Format";
+        outputBox.style.display = "block";
         return;
       }
 
-      const [name, role, company, team_number, team_size] = parts.map(x => x.trim());
+      const [name, role, company, team_number, team_size] = fields.map(f => f.trim());
 
       const formData = new FormData();
       formData.append("name", name);
@@ -69,41 +46,38 @@
         body: formData
       })
       .then(res => res.json())
-      .then(data => {
-        if (data.status === "duplicate") {
-          showResult("⚠️ Already Scanned", "error");
-        } else if (data.status === "success") {
-          showResult("✅ Scan Successful", "success", `
-            <p><b>Name:</b> ${data.name}</p>
-            <p><b>Team:</b> ${data.team_number} (Size: ${data.team_size})</p>
-            <p><b>Zone:</b> ${data.zone}, <b>Hub:</b> ${data.hub}, <b>Table:</b> ${data.table}</p>
-            <p><b>Time:</b> ${data.scanned_time}</p>
-          `);
+      .then(result => {
+        console.log(result); // ✅ Debug
+        outputBox.style.display = "block";
+
+        if (result.status === "duplicate") {
+          message.textContent = "⚠️ Already Scanned!";
+          details.innerHTML = "";
+        } else if (result.status === "success") {
+          message.textContent = "✅ Scan Successful!";
+          details.innerHTML = `
+            <p><b>Name:</b> ${result.name}</p>
+            <p><b>Team:</b> ${result.team_number} (Size: ${result.team_size})</p>
+            <p><b>Zone:</b> ${result.zone}, <b>Hub:</b> ${result.hub}, <b>Table:</b> ${result.table}</p>
+            <p><b>Time:</b> ${result.scanned_time}</p>
+          `;
         } else {
-          showResult("❌ " + data.message, "error");
+          message.textContent = "❌ " + (result.message || "Error");
+          details.innerHTML = "";
         }
-      })
-      .catch(err => {
-        showResult("❌ Network Error", "error");
-        console.error(err);
       });
     }
 
-    const html5QrCode = new Html5Qrcode("reader");
-
-    Html5Qrcode.getCameras().then(devices => {
-      const backCam = devices.find(device => /back|rear/i.test(device.label)) || devices[0];
-      html5QrCode.start(
-        backCam.id,
-        {
-          fps: 10,
-          qrbox: { width: 250, height: 250 }
-        },
-        onScanSuccess
-      );
-    }).catch(err => {
-      console.error("Camera error:", err);
-      alert("Camera not accessible.");
+    const html5QrCode = new Html5Qrcode("preview");
+    Html5Qrcode.getCameras().then(cameras => {
+      if (cameras && cameras.length) {
+        const backCamera = cameras.find(c => c.label.toLowerCase().includes("back")) || cameras[0];
+        html5QrCode.start(
+          backCamera.id,
+          { fps: 10, qrbox: 250 },
+          handleResult
+        );
+      }
     });
   </script>
 </body>
