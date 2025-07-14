@@ -106,6 +106,12 @@ async def scan_member(
         "scanned_time": scanned_time
     })
 
+@app.get("/scan", response_class=HTMLResponse)
+async def scan_page(request: Request):
+    return templates.TemplateResponse("scan.html", {"request": request})
+
+
+
 # Admin dashboard
 @app.get("/admin", response_class=HTMLResponse)
 async def admin_dashboard(request: Request):
