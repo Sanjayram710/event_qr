@@ -1,58 +1,55 @@
-<!-- templates/scan.html -->
 <!DOCTYPE html>
 <html>
 <head>
   <title>QR Scanner</title>
   <style>
-    body { font-family: Arial, sans-serif; text-align: center; padding: 20px; }
-    video { width: 100%; max-width: 400px; border: 2px solid #444; margin-top: 20px; }
-    .output-box { margin-top: 20px; padding: 15px; border: 1px solid #ccc; display: none; }
-    #message { font-weight: bold; font-size: 1.2em; margin-bottom: 10px; }
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 30px;
+    }
+    #preview {
+      width: 100%;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+    .output-box {
+      display: none;
+      border: 1px solid #ccc;
+      padding: 15px;
+      margin-top: 20px;
+    }
+    #message {
+      font-weight: bold;
+      font-size: 18px;
+    }
   </style>
 </head>
 <body>
-  <h1>📷 QR Code Scanner</h1>
-  <video id="preview" autoplay></video>
+  <h1>📷 Scan QR Code</h1>
+  <video id="preview"></video>
+
   <div class="output-box" id="output-box">
-    <div id="message"></div>
+    <p id="message"></p>
     <div id="details"></div>
   </div>
 
-  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <script>
-    const scanner = new Html5Qrcode("preview");
     const outputBox = document.getElementById("output-box");
     const message = document.getElementById("message");
     const details = document.getElementById("details");
 
-    function startScanner() {
-      Html5Qrcode.getCameras().then(cameras => {
-        if (cameras && cameras.length) {
-          const backCamera = cameras.find(cam => cam.label.toLowerCase().includes('back')) || cameras[0];
-          scanner.start(
-            { deviceId: { exact: backCamera.id } },
-            { fps: 10, qrbox: 250 },
-            qrCodeMessage => {
-              scanner.stop();
-              handleScan(qrCodeMessage);
-            },
-            error => {}
-          );
-        } else {
-          alert("No camera found");
-        }
-      }).catch(err => alert("Camera access error: " + err));
-    }
-
-    function handleScan(data) {
-      const fields = data.split(",");
+    function handleScanSuccess(decodedText) {
+      const fields = decodedText.split(",");
       if (fields.length < 5) {
-        message.innerText = "❌ Invalid QR code data";
+        message.textContent = "❌ Invalid QR code format.";
         outputBox.style.display = "block";
         return;
       }
 
       const [name, role, company, team_number, team_size] = fields.map(f => f.trim());
+
       const formData = new FormData();
       formData.append("name", name);
       formData.append("role", role);
@@ -67,9 +64,10 @@
       .then(res => res.json())
       .then(result => {
         if (result.status === "duplicate") {
-          message.innerText = "⚠️ Already Scanned";
+          message.textContent = "⚠️ Proxy Scan Detected (Already Scanned)";
+          details.innerHTML = "";
         } else if (result.status === "success") {
-          message.innerText = "✅ Scan Successful";
+          message.textContent = "✅ Scan Successful!";
           details.innerHTML = `
             <p><b>Name:</b> ${result.name}</p>
             <p><b>Team:</b> ${result.team_number} (Size: ${result.team_size})</p>
@@ -77,17 +75,31 @@
             <p><b>Time:</b> ${result.scanned_time}</p>
           `;
         } else {
-          message.innerText = "❌ " + (result.message || "Scan failed");
+          message.textContent = "❌ Error: " + result.message;
+          details.innerHTML = "";
         }
         outputBox.style.display = "block";
       })
-      .catch(err => {
-        message.innerText = "❌ Network error";
+      .catch(error => {
+        message.textContent = "❌ Network Error";
         outputBox.style.display = "block";
       });
     }
 
-    window.onload = startScanner;
+    const html5QrCode = new Html5Qrcode("preview");
+    Html5Qrcode.getCameras().then(devices => {
+      const backCam = devices.find(device => /back|environment/gi.test(device.label)) || devices[0];
+      html5QrCode.start(
+        backCam.id,
+        {
+          fps: 10,
+          qrbox: { width: 250, height: 250 }
+        },
+        handleScanSuccess
+      );
+    }).catch(err => {
+      alert("Camera not accessible: " + err);
+    });
   </script>
 </body>
 </html>
