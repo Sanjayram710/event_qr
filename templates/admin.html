@@ -3,101 +3,71 @@
 <head>
   <title>Admin Dashboard</title>
   <style>
-    body { font-family: sans-serif; padding: 20px; }
-    table {
-      width: 100%; border-collapse: collapse; margin-top: 20px;
+    body {
+      font-family: Arial, sans-serif;
+      padding: 30px;
+      background-color: #f8f8f8;
+      color: #333;
     }
-    th, td {
-      padding: 10px;
-      border: 1px solid #ccc;
-      text-align: left;
+    h2 {
+      text-align: center;
+      margin-bottom: 30px;
     }
-    th { background-color: #f4f4f4; }
-    h2 { color: #2c3e50; }
-    input[type="text"] {
-      padding: 6px;
+    .stats-box {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      margin-bottom: 30px;
+    }
+    .card {
+      background-color: #fff;
+      border-radius: 10px;
+      padding: 20px 30px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    .card h3 {
+      margin: 10px 0;
+      font-size: 28px;
+    }
+    .card p {
       font-size: 16px;
-      width: 200px;
+      color: #666;
     }
-    button {
-      padding: 8px 12px;
-      margin-left: 10px;
-      background: #3498db;
-      color: white;
-      border: none;
-      cursor: pointer;
+    .link {
+      text-align: center;
+      margin-top: 20px;
+    }
+    a {
+      text-decoration: none;
+      color: #0066cc;
+      font-weight: bold;
+    }
+    a:hover {
+      text-decoration: underline;
     }
   </style>
 </head>
 <body>
-  <h2>🧾 Admin Dashboard</h2>
+  <h2>📊 Event Attendance Dashboard</h2>
 
-  <form method="get" action="/admin/export">
-    <button type="submit">📥 Export CSV</button>
-  </form>
+  <div class="stats-box">
+    <div class="card">
+      <h3>{{ total }}</h3>
+      <p>🧑‍💼 Total Members</p>
+    </div>
+    <div class="card">
+      <h3>{{ attended }}</h3>
+      <p>✅ Attended Members</p>
+    </div>
+    <div class="card">
+      <h3>{{ to_attend }}</h3>
+      <p>⏳ Yet to Attend</p>
+    </div>
+  </div>
 
-  <input type="text" id="search-box" placeholder="Search name, role, etc..." onkeyup="filterTable()"/>
-  <button onclick="performSearch()">🔍 Search</button>
-
-  <table id="data-table">
-    <thead>
-      <tr>
-        <th>Name</th><th>Role</th><th>Company</th><th>Team Number</th><th>Team Size</th>
-        <th>Zone</th><th>Hub</th><th>Table</th><th>Scanned Time</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in attendees %}
-        <tr>
-          <td>{{ row[0] }}</td>
-          <td>{{ row[1] }}</td>
-          <td>{{ row[2] }}</td>
-          <td>{{ row[3] }}</td>
-          <td>{{ row[4] }}</td>
-          <td>{{ row[5] }}</td>
-          <td>{{ row[6] }}</td>
-          <td>{{ row[7] }}</td>
-          <td>{{ row[8] }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-
-  <script>
-  function filterTable() {
-    const input = document.getElementById("search-box").value.toLowerCase();
-    const rows = document.querySelectorAll("#data-table tbody tr");
-    rows.forEach(row => {
-      const text = row.innerText.toLowerCase();
-      row.style.display = text.includes(input) ? "" : "none";
-    });
-  }
-
-  function fetchLatestData() {
-    const searchText = document.getElementById("search-box").value;
-    if (searchText.trim() !== "") return; // Don't refresh if user is typing
-
-    fetch("/admin/search?query=", {
-      headers: { Authorization: "Basic " + btoa("admin:admin123") }
-    })
-    .then(res => res.json())
-    .then(data => {
-      const tbody = document.querySelector("#data-table tbody");
-      tbody.innerHTML = "";
-      data.results.forEach(row => {
-        const tr = document.createElement("tr");
-        row.forEach(col => {
-          const td = document.createElement("td");
-          td.textContent = col;
-          tr.appendChild(td);
-        });
-        tbody.appendChild(tr);
-      });
-    });
-  }
-
-  setInterval(fetchLatestData, 10000); // Auto refresh every 10 seconds
-</script>
-
+  <div class="link">
+    <a href="/admin/missing">📋 View Members Yet to Attend</a>
+  </div>
 </body>
 </html>

@@ -1,179 +1,190 @@
-from fastapi import FastAPI, Form, Request, Depends, HTTPException
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+from fastapi import FastAPI, Request, Form
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import HTTPBasic, HTTPBasicCredentials
-import sqlite3, os, csv, io
+import sqlite3, os
 from datetime import datetime
+from print_label import print_attendee_label
 
 app = FastAPI()
-security = HTTPBasic()
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["https://event-qr.onrender.com"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
+app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
+
 DB_PATH = os.path.join(BASE_DIR, "event.db")
 
-app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
-templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
-
+# Initialize database
 def init_db():
-    with sqlite3.connect(DB_PATH) as conn:
-        cursor = conn.cursor()
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS members (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT,
-                role TEXT,
-                company TEXT,
-                team_number TEXT,
-                team_size INTEGER,
-                zone INTEGER,
-                hub INTEGER,
-                table_number INTEGER,
-                scanned INTEGER DEFAULT 0,
-                created_at TEXT
-            )
-        """)
-        conn.commit()
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+
+    # Table for scanned attendees
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS scanned_members (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT,
+            role TEXT,
+            company TEXT,
+            team_number TEXT,
+            team_size INTEGER,
+            zone TEXT,
+            hub TEXT,
+            table_no TEXT,
+            scanned_time TEXT
+        )
+    """)
+
+    # Table for all expected members
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS all_members (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT,
+            role TEXT,
+            company TEXT,
+            team_number TEXT,
+            team_size INTEGER
+        )
+    """)
+
+    conn.commit()
+    conn.close()
 
 init_db()
 
-ADMIN_USERNAME = "admin"
-ADMIN_PASSWORD = "admin123"
-
-def verify_credentials(credentials: HTTPBasicCredentials = Depends(security)):
-    if credentials.username != ADMIN_USERNAME or credentials.password != ADMIN_PASSWORD:
-        raise HTTPException(status_code=401, detail="Unauthorized", headers={"WWW-Authenticate": "Basic"})
-    return credentials
-
-# ✅ Home route for testing Render deployment
+# Home route
 @app.get("/", response_class=HTMLResponse)
-def home(request: Request):
-    return HTMLResponse("<h2>✅ You are on home route</h2>")
-
-@app.get("/scan", response_class=HTMLResponse)
-def scan_page(request: Request):
+async def home(request: Request):
     return templates.TemplateResponse("scan.html", {"request": request})
 
+# QR Scan endpoint
 @app.post("/scan")
-def scan_qr(
+async def scan_member(
     name: str = Form(...),
     role: str = Form(...),
     company: str = Form(...),
     team_number: str = Form(...),
     team_size: int = Form(...)
 ):
-    try:
-        scanned_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        with sqlite3.connect(DB_PATH) as conn:
-            cursor = conn.cursor()
-            cursor.execute("""
-                SELECT * FROM members WHERE name=? AND role=? AND company=? AND team_number=?
-            """, (name, role, company, team_number))
-            if cursor.fetchone():
-                return JSONResponse({"status": "duplicate", "message": "⚠️ Duplicate punch"})
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
 
-            zone, hub, table_number = assign_seat(cursor, team_number, team_size)
-            if not table_number:
-                return JSONResponse({"status": "error", "message": "❌ No seats available"})
+    # Check for duplicate
+    c.execute("SELECT * FROM scanned_members WHERE name = ?", (name,))
+    if c.fetchone():
+        conn.close()
+        return JSONResponse({"status": "duplicate"})
 
-            cursor.execute("""
-                INSERT INTO members (name, role, company, team_number, team_size, zone, hub, table_number, scanned, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
-            """, (name, role, company, team_number, team_size, zone, hub, table_number, scanned_time))
-            conn.commit()
+    # Assign zone, hub, table
+    zone, hub, table_no = assign_table(c, team_number, team_size)
 
-        return JSONResponse({
-            "status": "success",
-            "name": name,
-            "role": role,
-            "company": company,
-            "team_size": team_size,
-            "team_number": team_number,
-            "zone": zone,
-            "hub": hub,
-            "table": table_number,
-            "scanned_time": scanned_time
-        })
-    except Exception as e:
-        return JSONResponse({"status": "error", "message": f"Server error: {str(e)}"})
+    if not table_no:
+        conn.close()
+        return JSONResponse({"status": "error", "message": "No seats available"})
 
-def assign_seat(cursor, team_number, team_size):
-    max_zones = 4
+    scanned_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    c.execute("""
+        INSERT INTO scanned_members (name, role, company, team_number, team_size, zone, hub, table_no, scanned_time)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (name, role, company, team_number, team_size, zone, hub, table_no, scanned_time))
+
+    conn.commit()
+    conn.close()
+
+    # Print label
+    print_attendee_label(name, role, company, zone, hub, table_no)
+
+    return JSONResponse({
+        "status": "success",
+        "name": name,
+        "team_number": team_number,
+        "team_size": team_size,
+        "zone": zone,
+        "hub": hub,
+        "table": table_no,
+        "scanned_time": scanned_time
+    })
+
+# Admin dashboard
+@app.get("/admin", response_class=HTMLResponse)
+async def admin_dashboard(request: Request):
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+
+    c.execute("SELECT * FROM scanned_members")
+    scanned_members = c.fetchall()
+
+    c.execute("SELECT COUNT(*) FROM all_members")
+    total = c.fetchone()[0]
+
+    c.execute("SELECT COUNT(*) FROM scanned_members")
+    attended = c.fetchone()[0]
+
+    not_attended = total - attended
+
+    conn.close()
+
+    return templates.TemplateResponse("admin.html", {
+        "request": request,
+        "scanned_members": scanned_members,
+        "total": total,
+        "attended": attended,
+        "not_attended": not_attended
+    })
+
+# View members who have NOT attended
+@app.get("/admin/missing", response_class=HTMLResponse)
+async def missing_members(request: Request):
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+
+    c.execute("SELECT name, role, company, team_number, team_size FROM all_members")
+    all_members = c.fetchall()
+
+    c.execute("SELECT name FROM scanned_members")
+    scanned = set(name[0] for name in c.fetchall())
+
+    conn.close()
+
+    missing = [
+        {
+            "name": row[0],
+            "role": row[1],
+            "company": row[2],
+            "team_number": row[3],
+            "team_size": row[4]
+        }
+        for row in all_members if row[0] not in scanned
+    ]
+
+    return templates.TemplateResponse("missing.html", {"request": request, "members": missing})
+
+
+# Table assignment logic
+def assign_table(cursor, team_number, team_size):
+    zones = 4
     hubs_per_zone = 5
     tables_per_hub = 12
     seats_per_table = 8
 
-    cursor.execute("SELECT zone, hub, table_number FROM members WHERE team_number = ?", (team_number,))
-    existing = cursor.fetchone()
-    if existing:
-        return existing[0], existing[1], existing[2]
+    # Check if this team is already assigned
+    cursor.execute("SELECT zone, hub, table_no FROM scanned_members WHERE team_number = ?", (team_number,))
+    assigned = cursor.fetchone()
+    if assigned:
+        return assigned
 
-    for zone in range(1, max_zones + 1):
+    # Try assigning
+    for zone in range(1, zones + 1):
         for hub in range(1, hubs_per_zone + 1):
             for table in range(1, tables_per_hub + 1):
-                cursor.execute(
-                    "SELECT SUM(team_size) FROM members WHERE zone=? AND hub=? AND table_number=? GROUP BY team_number",
-                    (zone, hub, table)
-                )
-                rows = cursor.fetchall()
-                occupied = sum([r[0] for r in rows]) if rows else 0
-                if occupied + team_size <= seats_per_table:
-                    return zone, hub, table
+                cursor.execute("""
+                    SELECT SUM(team_size) FROM scanned_members
+                    WHERE zone=? AND hub=? AND table_no=?
+                """, (zone, hub, table))
+                current = cursor.fetchone()[0] or 0
+
+                if current + team_size <= seats_per_table:
+                    return str(zone), str(hub), str(table)
 
     return None, None, None
-
-@app.get("/admin", response_class=HTMLResponse)
-def admin_dashboard(request: Request, credentials: HTTPBasicCredentials = Depends(verify_credentials)):
-    with sqlite3.connect(DB_PATH) as conn:
-        cursor = conn.cursor()
-        cursor.execute("""
-            SELECT name, role, company, team_number, team_size, zone, hub, table_number, created_at
-            FROM members ORDER BY id DESC
-        """)
-        attendees = cursor.fetchall()
-    return templates.TemplateResponse("admin.html", {
-        "request": request,
-        "attendees": attendees
-    })
-
-@app.get("/admin/export")
-def export_csv(credentials: HTTPBasicCredentials = Depends(verify_credentials)):
-    with sqlite3.connect(DB_PATH) as conn:
-        cursor = conn.cursor()
-        cursor.execute("""
-            SELECT name, role, company, team_number, team_size, zone, hub, table_number, created_at
-            FROM members ORDER BY id DESC
-        """)
-        data = cursor.fetchall()
-
-    output = io.StringIO()
-    writer = csv.writer(output)
-    writer.writerow(["Name", "Role", "Company", "Team Number", "Team Size", "Zone", "Hub", "Table", "Scanned Time"])
-    writer.writerows(data)
-    output.seek(0)
-
-    return StreamingResponse(output, media_type="text/csv", headers={
-        "Content-Disposition": "attachment; filename=attendees.csv"
-    })
-
-@app.get("/admin/search")
-def admin_search(query: str, credentials: HTTPBasicCredentials = Depends(verify_credentials)):
-    with sqlite3.connect(DB_PATH) as conn:
-        cursor = conn.cursor()
-        like = f"%{query}%"
-        cursor.execute("""
-            SELECT name, role, company, team_number, team_size, zone, hub, table_number, created_at
-            FROM members
-            WHERE name LIKE ? OR role LIKE ? OR company LIKE ? OR team_number LIKE ?
-            ORDER BY id DESC
-        """, (like, like, like, like))
-        return JSONResponse({"results": cursor.fetchall()})
