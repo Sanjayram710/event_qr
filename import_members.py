@@ -1,34 +1,34 @@
 import pandas as pd
 import sqlite3
-import os
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, "event.db")
-EXCEL_FILE = os.path.join(BASE_DIR, "members.xlsx")
+EXCEL_FILE = "members.xlsx"
+DB_FILE = "event.db"
 
-# Read Excel and strip column names
 df = pd.read_excel(EXCEL_FILE)
-df.columns = df.columns.str.strip()
+df = df.dropna(subset=["NAME"])  # Skip empty rows
 
-# Drop rows where any required column is missing
-df = df.dropna(subset=["NAME", "ROLE", "COMPANY", "TEAM NUMBER", "TEAM SIZE"])
+# Normalize column names
+df.columns = [col.strip().upper() for col in df.columns]
 
-# Connect to the database
-conn = sqlite3.connect(DB_PATH)
+conn = sqlite3.connect(DB_FILE)
 c = conn.cursor()
 
-# Insert each valid row
-for _, row in df.iterrows():
-    name = str(row["NAME"]).strip()
-    role = str(row["ROLE"]).strip()
-    company = str(row["COMPANY"]).strip()
-    team_number = str(row["TEAM NUMBER"]).strip()
-    team_size = int(row["TEAM SIZE"])
+c.execute("DELETE FROM all_members")  # Clear previous data
 
-    c.execute("""
-        INSERT INTO all_members (name, role, company, team_number, team_size)
-        VALUES (?, ?, ?, ?, ?)
-    """, (name, role, company, team_number, team_size))
+for _, row in df.iterrows():
+    try:
+        name = row["NAME"].strip()
+        role = row["ROLE"].strip()
+        company = row["COMPANY"].strip()
+        team_number = str(row["TEAM NUMBER"]).strip()
+        team_size = int(row["TEAM SIZE"])
+
+        c.execute("""
+            INSERT INTO all_members (name, role, company, team_number, team_size)
+            VALUES (?, ?, ?, ?, ?)
+        """, (name, role, company, team_number, team_size))
+    except Exception as e:
+        print(f"❌ Skipped row due to error: {e}")
 
 conn.commit()
 conn.close()
