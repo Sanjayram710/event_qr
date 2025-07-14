@@ -9,10 +9,10 @@ from print_label import print_attendee_label
 
 app = FastAPI()
 
-# ✅ Add CORS middleware to allow phone requests
+# ✅ Allow frontend requests from Render
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://event-qr-9hxm.onrender.com"],  # You can restrict this to ["https://event-qr-9hxm.onrender.com"]
+    allow_origins=["https://event-qr-9hxm.onrender.com"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -24,7 +24,7 @@ app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), na
 
 DB_PATH = os.path.join(BASE_DIR, "event.db")
 
-# ✅ Initialize database
+# ✅ Initialize DB
 def init_db():
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
@@ -65,12 +65,12 @@ init_db()
 async def home(request: Request):
     return templates.TemplateResponse("scan.html", {"request": request})
 
-# ✅ Scanner page (GET)
+# ✅ QR Scanner Page
 @app.get("/scan", response_class=HTMLResponse)
 async def scan_page(request: Request):
     return templates.TemplateResponse("scan.html", {"request": request})
 
-# ✅ Scanner API (POST)
+# ✅ Scanner API POST
 @app.post("/scan")
 async def scan_member(
     name: str = Form(...),
@@ -82,19 +82,19 @@ async def scan_member(
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
 
+    # Check for duplicate
     c.execute("SELECT * FROM scanned_members WHERE name = ?", (name,))
     if c.fetchone():
         conn.close()
         return JSONResponse({"status": "duplicate"})
 
+    # Assign seat
     zone, hub, table_no = assign_table(c, team_number, team_size)
-
     if not table_no:
         conn.close()
         return JSONResponse({"status": "error", "message": "No seats available"})
 
     scanned_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
     c.execute("""
         INSERT INTO scanned_members (name, role, company, team_number, team_size, zone, hub, table_no, scanned_time)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -143,7 +143,7 @@ async def admin_dashboard(request: Request):
         "not_attended": not_attended
     })
 
-# ✅ Missing members route
+# ✅ Missing attendees view
 @app.get("/admin/missing", response_class=HTMLResponse)
 async def missing_members(request: Request):
     conn = sqlite3.connect(DB_PATH)
@@ -153,8 +153,7 @@ async def missing_members(request: Request):
     all_members = c.fetchall()
 
     c.execute("SELECT name FROM scanned_members")
-    scanned = set(name[0] for name in c.fetchall())
-
+    scanned = set(row[0] for row in c.fetchall())
     conn.close()
 
     missing = [
@@ -170,7 +169,7 @@ async def missing_members(request: Request):
 
     return templates.TemplateResponse("missing.html", {"request": request, "members": missing})
 
-# ✅ Table assignment logic
+# ✅ Assign table logic
 def assign_table(cursor, team_number, team_size):
     zones = 4
     hubs_per_zone = 5
@@ -195,3 +194,42 @@ def assign_table(cursor, team_number, team_size):
                     return str(zone), str(hub), str(table)
 
     return None, None, None
+
+# ✅ One-time import route for Render
+@app.get("/import-members")
+def import_members_from_excel():
+    import pandas as pd
+
+    excel_path = os.path.join(BASE_DIR, "members.xlsx")
+    if not os.path.exists(excel_path):
+        return {"status": "error", "message": "members.xlsx not found"}
+
+    try:
+        df = pd.read_excel(excel_path)
+        df = df.dropna(subset=["NAME"])
+        df.columns = [col.strip().upper() for col in df.columns]
+
+        conn = sqlite3.connect(DB_PATH)
+        c = conn.cursor()
+        c.execute("DELETE FROM all_members")
+
+        for _, row in df.iterrows():
+            try:
+                name = row["NAME"].strip()
+                role = row["ROLE"].strip()
+                company = row["COMPANY"].strip()
+                team_number = str(row["TEAM NUMBER"]).strip()
+                team_size = int(row["TEAM SIZE"])
+
+                c.execute("""
+                    INSERT INTO all_members (name, role, company, team_number, team_size)
+                    VALUES (?, ?, ?, ?, ?)
+                """, (name, role, company, team_number, team_size))
+            except Exception as e:
+                print(f"❌ Skipping row due to: {e}")
+
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": "✅ Members imported"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
