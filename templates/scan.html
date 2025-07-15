@@ -5,21 +5,18 @@
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <style>
     body {
-      font-family: Arial;
+      font-family: Arial, sans-serif;
       text-align: center;
       padding: 20px;
       background: #f7f9fb;
     }
-
     h2 {
       color: #333;
     }
-
     #reader {
       width: 320px;
       margin: auto;
     }
-
     #result {
       margin-top: 20px;
       padding: 15px;
@@ -32,19 +29,9 @@
       background-color: #fff;
       box-shadow: 0 2px 6px rgba(0,0,0,0.1);
     }
-
-    .success {
-      color: green;
-    }
-
-    .error {
-      color: red;
-    }
-
-    .line {
-      margin: 6px 0;
-      text-align: left;
-    }
+    .success { color: green; }
+    .error { color: red; }
+    .line { margin: 6px 0; text-align: left; }
   </style>
 </head>
 <body>
@@ -65,7 +52,7 @@
       const scanner = new Html5Qrcode("reader");
 
       scanner.start(
-        { facingMode: "environment" },
+        { facingMode: "environment" }, // ✅ Back camera
         { fps: 10, qrbox: 250 },
         async qrCodeMessage => {
           scanner.stop();
