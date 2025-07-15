@@ -2,7 +2,6 @@
 <html>
 <head>
     <title>Admin Dashboard</title>
-    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script> <!-- ✅ Socket.IO client -->
     <style>
         body {
             font-family: 'Segoe UI', sans-serif;
@@ -154,34 +153,24 @@
         pauseAutoRefresh();
     }
 
-    // 🔁 Old Auto-refresh removed, now use socket instead
+    // ⏸ Pause refresh when typing
     let refreshPaused = false;
     let timeoutId;
 
     function pauseAutoRefresh() {
-        if (!refreshPaused) {
-            refreshPaused = true;
-        }
-
+        refreshPaused = true;
         clearTimeout(timeoutId);
         timeoutId = setTimeout(() => {
             refreshPaused = false;
-        }, 10000);
+        }, 10000); // pause for 10 seconds
     }
 
-    // ⚡ Real-time updates using Socket.IO
-    const socket = io(); // Automatically connects to the same server
-
-    socket.on('connect', () => {
-        console.log('✅ Connected to WebSocket server');
-    });
-
-    socket.on('new_scan', (data) => {
-        console.log('🆕 New scan received:', data.name);
+    // 🔁 Auto-refresh every 1 second
+    setInterval(() => {
         if (!refreshPaused) {
             window.location.reload();
         }
-    });
+    }, 1000);
 </script>
 
 </body>
