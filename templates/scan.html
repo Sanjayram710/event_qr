@@ -64,54 +64,41 @@
 
           showResult("<p class='line'>⏳ Verifying...</p>");
 
-          try {
-           fetch("https://event-qr-9hxm.onrender.com/scan", {
-  method: "POST",
-  body: formData
-})
-.then(response => response.json())
-.then(data => {
-  console.log("✅ Response from server:", data); // <--- debug log
+          fetch("https://event-qr-9hxm.onrender.com/scan", {
+            method: "POST",
+            body: formData
+          })
+          .then(async response => {
+            try {
+              const data = await response.json();
 
-  if (data.status === "success") {
-    showResult(`
-      ✅ <b>${name}</b><br>
-      🧑‍🤝‍🧑 Team: ${data.team_number} (Size: ${data.team_size})<br>
-      📍 Zone: ${data.zone}, Hub: ${data.hub}, Table: ${data.table}<br>
-      🕒 ${data.scanned_time}
-    `);
-  } else if (data.status === "duplicate") {
-    showResult("⚠️ Proxy/Already Scanned!", true);
-  } else {
-    showResult("❌ " + (data.message || "Unknown error"), true);
-  }
-})
-.catch(error => {
-  console.error("❌ Fetch error:", error); // <--- debug error
-  showResult("❌ Network error", true);
-});
-
-
-            if (data.status === "success") {
-              showResult(`
-                <div class="line"><strong>Name:</strong> ${name}</div>
-                <div class="line"><strong>Role:</strong> ${role}</div>
-                <div class="line"><strong>Company:</strong> ${company}</div>
-                <div class="line"><strong>Team #:</strong> ${data.team_number}</div>
-                <div class="line"><strong>Team Size:</strong> ${data.team_size}</div>
-                <div class="line"><strong>Zone:</strong> ${data.zone}</div>
-                <div class="line"><strong>Hub:</strong> ${data.hub}</div>
-                <div class="line"><strong>Table:</strong> ${data.table}</div>
-                <div class="line"><strong>Time:</strong> ${data.scanned_time}</div>
-              `);
-            } else if (data.status === "duplicate") {
-              showResult("<p class='line'>⚠️ Proxy or Already Scanned</p>", true);
-            } else {
-              showResult(`<p class='line'>❌ ${data.message}</p>`, true);
+              if (data.status === "success") {
+                showResult(`
+                  <div class="line"><strong>Name:</strong> ${name}</div>
+                  <div class="line"><strong>Role:</strong> ${role}</div>
+                  <div class="line"><strong>Company:</strong> ${company}</div>
+                  <div class="line"><strong>Team #:</strong> ${data.team_number}</div>
+                  <div class="line"><strong>Team Size:</strong> ${data.team_size}</div>
+                  <div class="line"><strong>Zone:</strong> ${data.zone}</div>
+                  <div class="line"><strong>Hub:</strong> ${data.hub}</div>
+                  <div class="line"><strong>Table:</strong> ${data.table}</div>
+                  <div class="line"><strong>Time:</strong> ${data.scanned_time}</div>
+                `);
+              } else if (data.status === "duplicate") {
+                showResult("<p class='line'>⚠️ Proxy or Already Scanned</p>", true);
+              } else {
+                showResult(`<p class='line'>❌ ${data.message}</p>`, true);
+              }
+            } catch (err) {
+              const text = await response.text();
+              console.error("❌ Server returned non-JSON:", text);
+              showResult("❌ Server error (not JSON)", true);
             }
-          } catch (err) {
-            showResult("<p class='line'>❌ Network error</p>", true);
-          }
+          })
+          .catch(error => {
+            console.error("❌ Fetch failed:", error);
+            showResult("❌ Network error", true);
+          });
         },
         errorMessage => {
           console.warn("Scan error:", errorMessage);
