@@ -7,12 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 import sqlite3, os
 from datetime import datetime
 from print_label import print_attendee_label
-from fastapi_socketio import SocketManager  # ✅ WebSocket support
 
 app = FastAPI()
-
-# ✅ WebSocket manager
-sio = SocketManager(app=app)
 
 # ✅ Allow frontend requests from Render
 app.add_middleware(
@@ -99,6 +95,7 @@ async def scan_member(
         conn.close()
         return JSONResponse({"status": "error", "message": "No seats available"})
 
+    # IST timestamp
     ist = pytz.timezone("Asia/Kolkata")
     scanned_time = datetime.now(ist).strftime("%Y-%m-%d %H:%M:%S")
 
@@ -111,8 +108,6 @@ async def scan_member(
     conn.close()
 
     print_attendee_label(name, role, company, zone, hub, table_no)
-
-    await sio.emit("new_scan", {"name": name})  # ✅ Notify all dashboards
 
     return JSONResponse({
         "status": "success",
