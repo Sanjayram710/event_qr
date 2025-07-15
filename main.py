@@ -10,10 +10,10 @@ from print_label import print_attendee_label
 
 app = FastAPI()
 
-# ✅ Allow frontend requests from Render
+# ✅ CORS: allow frontend from Render
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://event-qr-9hxm.onrender.com"],
+    allow_origins=["https://event-qr-9hxm.onrender.com"],  # 🔁 change if your frontend URL is different
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -25,7 +25,7 @@ app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), na
 
 DB_PATH = os.path.join(BASE_DIR, "event.db")
 
-# ✅ Initialize DB
+# ✅ Initialize database tables
 def init_db():
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
@@ -61,17 +61,17 @@ def init_db():
 
 init_db()
 
-# ✅ Home page
+# ✅ Home route → scan.html
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     return templates.TemplateResponse("scan.html", {"request": request})
 
-# ✅ QR Scanner Page
+# ✅ QR scanner page
 @app.get("/scan", response_class=HTMLResponse)
 async def scan_page(request: Request):
     return templates.TemplateResponse("scan.html", {"request": request})
 
-# ✅ Scanner API POST
+# ✅ POST route for scanning
 @app.post("/scan")
 async def scan_member(
     name: str = Form(...),
@@ -83,22 +83,23 @@ async def scan_member(
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
 
-    # Check for duplicate
+    # ❌ Duplicate check
     c.execute("SELECT * FROM scanned_members WHERE name = ?", (name,))
     if c.fetchone():
         conn.close()
         return JSONResponse({"status": "duplicate"})
 
-    # Assign seat
+    # ✅ Seat assignment
     zone, hub, table_no = assign_table(c, team_number, team_size)
     if not table_no:
         conn.close()
         return JSONResponse({"status": "error", "message": "No seats available"})
 
-    # IST timestamp
+    # ✅ IST timestamp
     ist = pytz.timezone("Asia/Kolkata")
     scanned_time = datetime.now(ist).strftime("%Y-%m-%d %H:%M:%S")
 
+    # ✅ Save to DB
     c.execute("""
         INSERT INTO scanned_members (name, role, company, team_number, team_size, zone, hub, table_no, scanned_time)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -107,6 +108,7 @@ async def scan_member(
     conn.commit()
     conn.close()
 
+    # ✅ Print label
     print_attendee_label(name, role, company, zone, hub, table_no)
 
     return JSONResponse({
@@ -136,7 +138,6 @@ async def admin_dashboard(request: Request):
     attended = c.fetchone()[0]
 
     not_attended = total - attended
-
     conn.close()
 
     return templates.TemplateResponse("admin.html", {
@@ -147,7 +148,7 @@ async def admin_dashboard(request: Request):
         "not_attended": not_attended
     })
 
-# ✅ Missing attendees view
+# ✅ Missing attendees
 @app.get("/admin/missing", response_class=HTMLResponse)
 async def missing_members(request: Request):
     conn = sqlite3.connect(DB_PATH)
@@ -173,13 +174,14 @@ async def missing_members(request: Request):
 
     return templates.TemplateResponse("missing.html", {"request": request, "members": missing})
 
-# ✅ Assign table logic
+# ✅ Table assignment logic
 def assign_table(cursor, team_number, team_size):
     zones = 4
     hubs_per_zone = 5
     tables_per_hub = 12
     seats_per_table = 8
 
+    # If team already assigned, return same seat
     cursor.execute("SELECT zone, hub, table_no FROM scanned_members WHERE team_number = ?", (team_number,))
     assigned = cursor.fetchone()
     if assigned:
@@ -199,7 +201,7 @@ def assign_table(cursor, team_number, team_size):
 
     return None, None, None
 
-# ✅ One-time import route for Render
+# ✅ One-time route to import members
 @app.get("/import-members")
 def import_members_from_excel():
     import pandas as pd
