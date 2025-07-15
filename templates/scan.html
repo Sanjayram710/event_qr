@@ -65,12 +65,32 @@
           showResult("<p class='line'>⏳ Verifying...</p>");
 
           try {
-           const response = await fetch("https://event-qr-9hxm.onrender.com/scan", {
+           fetch("https://event-qr-9hxm.onrender.com/scan", {
+  method: "POST",
+  body: formData
+})
+.then(response => response.json())
+.then(data => {
+  console.log("✅ Response from server:", data); // <--- debug log
 
-              method: "POST",
-              body: formData
-            });
-            const data = await response.json();
+  if (data.status === "success") {
+    showResult(`
+      ✅ <b>${name}</b><br>
+      🧑‍🤝‍🧑 Team: ${data.team_number} (Size: ${data.team_size})<br>
+      📍 Zone: ${data.zone}, Hub: ${data.hub}, Table: ${data.table}<br>
+      🕒 ${data.scanned_time}
+    `);
+  } else if (data.status === "duplicate") {
+    showResult("⚠️ Proxy/Already Scanned!", true);
+  } else {
+    showResult("❌ " + (data.message || "Unknown error"), true);
+  }
+})
+.catch(error => {
+  console.error("❌ Fetch error:", error); // <--- debug error
+  showResult("❌ Network error", true);
+});
+
 
             if (data.status === "success") {
               showResult(`
