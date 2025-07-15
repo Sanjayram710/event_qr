@@ -7,7 +7,7 @@ def append_member_to_sheet(data):
         creds = Credentials.from_service_account_file("service_account.json", scopes=scopes)
         client = gspread.authorize(creds)
 
-        sheet = client.open("Live Attendee Sheet").sheet1  # ✅ Exact spreadsheet name
+        sheet = client.open("Event Attendees").sheet1  # ✅ Exact spreadsheet name
         sheet.append_row(data)
 
         print("✅ Row pushed to Google Sheets:", data)
