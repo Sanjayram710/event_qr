@@ -1,3 +1,4 @@
+import pytz
 from fastapi import FastAPI, Request, Form
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -6,8 +7,12 @@ from fastapi.middleware.cors import CORSMiddleware
 import sqlite3, os
 from datetime import datetime
 from print_label import print_attendee_label
+from fastapi_socketio import SocketManager  # ✅ WebSocket support
 
 app = FastAPI()
+
+# ✅ WebSocket manager
+sio = SocketManager(app=app)
 
 # ✅ Allow frontend requests from Render
 app.add_middleware(
@@ -94,7 +99,9 @@ async def scan_member(
         conn.close()
         return JSONResponse({"status": "error", "message": "No seats available"})
 
-    scanned_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    ist = pytz.timezone("Asia/Kolkata")
+    scanned_time = datetime.now(ist).strftime("%Y-%m-%d %H:%M:%S")
+
     c.execute("""
         INSERT INTO scanned_members (name, role, company, team_number, team_size, zone, hub, table_no, scanned_time)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -104,6 +111,8 @@ async def scan_member(
     conn.close()
 
     print_attendee_label(name, role, company, zone, hub, table_no)
+
+    await sio.emit("new_scan", {"name": name})  # ✅ Notify all dashboards
 
     return JSONResponse({
         "status": "success",
@@ -187,7 +196,7 @@ def assign_table(cursor, team_number, team_size):
                 cursor.execute("""
                     SELECT SUM(team_size) FROM scanned_members
                     WHERE zone=? AND hub=? AND table_no=?
-                """, (zone, hub, table))
+                """, (str(zone), str(hub), str(table)))
                 current = cursor.fetchone()[0] or 0
 
                 if current + team_size <= seats_per_table:
