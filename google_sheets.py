@@ -3,20 +3,16 @@ import gspread
 from google.oauth2.service_account import Credentials
 
 def append_member_to_sheet(data):
-    scopes = ["https://www.googleapis.com/auth/spreadsheets"]
-    creds = Credentials.from_service_account_file("service_account.json", scopes=scopes)
+    try:
+        scopes = ["https://www.googleapis.com/auth/spreadsheets"]
+        creds = Credentials.from_service_account_file("service_account.json", scopes=scopes)
+        client = gspread.authorize(creds)
 
-    client = gspread.authorize(creds)
-    sheet = client.open("Live Attendee Sheet").sheet1  # Change to your actual Google Sheet name
+        sheet = client.open("Live Attendee Sheet").sheet1  # ✅ must match exact title
 
-    sheet.append_row([
-        data["name"],
-        data["role"],
-        data["company"],
-        data["team_number"],
-        data["team_size"],
-        data["zone"],
-        data["hub"],
-        data["table"],
-        data["scanned_time"]
-    ])
+        sheet.append_row(data)
+
+        print("✅ Row pushed to Google Sheets:", data)
+
+    except Exception as e:
+        print("❌ Google Sheets Error:", e)

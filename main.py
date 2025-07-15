@@ -26,11 +26,9 @@ app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), na
 
 DB_PATH = os.path.join(BASE_DIR, "event.db")
 
-
 def init_db():
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
-
     c.execute("""
         CREATE TABLE IF NOT EXISTS scanned_members (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,7 +43,6 @@ def init_db():
             scanned_time TEXT
         )
     """)
-
     c.execute("""
         CREATE TABLE IF NOT EXISTS all_members (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -56,23 +53,18 @@ def init_db():
             team_size INTEGER
         )
     """)
-
     conn.commit()
     conn.close()
 
-
 init_db()
-
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     return templates.TemplateResponse("scan.html", {"request": request})
 
-
 @app.get("/scan", response_class=HTMLResponse)
 async def scan_page(request: Request):
     return templates.TemplateResponse("scan.html", {"request": request})
-
 
 @app.post("/scan")
 async def scan_member(
@@ -85,7 +77,7 @@ async def scan_member(
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
 
-    # Check registration
+    # ✅ Check if registered
     c.execute("""
         SELECT * FROM all_members
         WHERE name=? AND role=? AND company=? AND team_number=?
@@ -94,13 +86,13 @@ async def scan_member(
         conn.close()
         return JSONResponse({"status": "error", "message": "❌ Person not registered"})
 
-    # Check duplicate
+    # ✅ Duplicate check
     c.execute("SELECT * FROM scanned_members WHERE name = ?", (name,))
     if c.fetchone():
         conn.close()
         return JSONResponse({"status": "duplicate"})
 
-    # Seat assignment
+    # ✅ Assign table
     zone, hub, table_no = assign_table(c, team_number, team_size)
     if not table_no:
         conn.close()
@@ -109,7 +101,7 @@ async def scan_member(
     ist = pytz.timezone("Asia/Kolkata")
     scanned_time = datetime.now(ist).strftime("%Y-%m-%d %H:%M:%S")
 
-    # Save
+    # ✅ Save to DB
     c.execute("""
         INSERT INTO scanned_members (name, role, company, team_number, team_size, zone, hub, table_no, scanned_time)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -118,21 +110,23 @@ async def scan_member(
     conn.commit()
     conn.close()
 
-    # Save to Google Sheets
-    append_member_to_sheet({
-    "name": name,
-    "role": role,
-    "company": company,
-    "team_number": team_number,
-    "team_size": team_size,
-    "zone": zone,
-    "hub": hub,
-    "table": table_no,
-    "scanned_time": scanned_time
-})
+    # ✅ Push to Google Sheets (protected)
+    try:
+        append_member_to_sheet({
+            "name": name,
+            "role": role,
+            "company": company,
+            "team_number": team_number,
+            "team_size": team_size,
+            "zone": zone,
+            "hub": hub,
+            "table": table_no,
+            "scanned_time": scanned_time
+        })
+    except Exception as e:
+        print("❌ Google Sheets Error:", e)
 
-
-    # Print label
+    # ✅ Print label (optional)
     # print_attendee_label(name, role, company, zone, hub, table_no)
 
     return JSONResponse({
@@ -145,7 +139,6 @@ async def scan_member(
         "table": table_no,
         "scanned_time": scanned_time
     })
-
 
 @app.get("/admin", response_class=HTMLResponse)
 async def admin_dashboard(request: Request):
@@ -167,7 +160,6 @@ async def admin_dashboard(request: Request):
         "not_attended": not_attended
     })
 
-
 @app.get("/admin/missing", response_class=HTMLResponse)
 async def missing_members(request: Request):
     conn = sqlite3.connect(DB_PATH)
@@ -188,7 +180,6 @@ async def missing_members(request: Request):
     ]
     return templates.TemplateResponse("missing.html", {"request": request, "members": missing})
 
-
 def assign_table(cursor, team_number, team_size):
     zones, hubs_per_zone, tables_per_hub, seats_per_table = 4, 5, 12, 8
     cursor.execute("SELECT zone, hub, table_no FROM scanned_members WHERE team_number = ?", (team_number,))
@@ -206,7 +197,6 @@ def assign_table(cursor, team_number, team_size):
                 if current + team_size <= seats_per_table:
                     return str(zone), str(hub), str(table)
     return None, None, None
-
 
 @app.get("/import-members")
 def import_members_from_excel():
