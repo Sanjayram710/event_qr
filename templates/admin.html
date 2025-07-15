@@ -2,6 +2,7 @@
 <html>
 <head>
     <title>Admin Dashboard</title>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script> <!-- ✅ Socket.IO client -->
     <style>
         body {
             font-family: 'Segoe UI', sans-serif;
@@ -88,68 +89,100 @@
 </head>
 <body>
 
-    <h1>📊 Admin Dashboard</h1>
+<h1>📊 Admin Dashboard</h1>
 
-    <div class="stats">
-        <div class="card">
-            <h2>{{ total }}</h2>
-            <p>Total Members</p>
-        </div>
-        <div class="card">
-            <h2>{{ attended }}</h2>
-            <p>Attended</p>
-        </div>
-        <div class="card">
-            <h2>{{ not_attended }}</h2>
-            <p>Yet to Attend</p>
-            <a class="link-button" href="/admin/missing">📄 View Members Yet to Attend</a>
-        </div>
+<div class="stats">
+    <div class="card">
+        <h2>{{ total }}</h2>
+        <p>Total Members</p>
     </div>
+    <div class="card">
+        <h2>{{ attended }}</h2>
+        <p>Attended</p>
+    </div>
+    <div class="card">
+        <h2>{{ not_attended }}</h2>
+        <p>Yet to Attend</p>
+        <a class="link-button" href="/admin/missing">📄 View Members Yet to Attend</a>
+    </div>
+</div>
 
-    <input type="text" id="searchInput" onkeyup="searchTable()" placeholder="🔍 Search by name, company, team number...">
+<input type="text" id="searchInput" onkeyup="searchTable()" placeholder="🔍 Search by name, company, team number...">
 
-    <table id="membersTable">
-        <thead>
-            <tr>
-                <th>Name</th>
-                <th>Role</th>
-                <th>Company</th>
-                <th>Team #</th>
-                <th>Team Size</th>
-                <th>Zone</th>
-                <th>Hub</th>
-                <th>Table</th>
-                <th>Scanned Time</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for member in scanned_members %}
-            <tr>
-                <td>{{ member[1] }}</td>
-                <td>{{ member[2] }}</td>
-                <td>{{ member[3] }}</td>
-                <td>{{ member[4] }}</td>
-                <td>{{ member[5] }}</td>
-                <td>{{ member[6] }}</td>
-                <td>{{ member[7] }}</td>
-                <td>{{ member[8] }}</td>
-                <td>{{ member[9] }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+<table id="membersTable">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Role</th>
+            <th>Company</th>
+            <th>Team #</th>
+            <th>Team Size</th>
+            <th>Zone</th>
+            <th>Hub</th>
+            <th>Table</th>
+            <th>Scanned Time</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for member in scanned_members %}
+        <tr>
+            <td>{{ member[1] }}</td>
+            <td>{{ member[2] }}</td>
+            <td>{{ member[3] }}</td>
+            <td>{{ member[4] }}</td>
+            <td>{{ member[5] }}</td>
+            <td>{{ member[6] }}</td>
+            <td>{{ member[7] }}</td>
+            <td>{{ member[8] }}</td>
+            <td>{{ member[9] }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
 
-    <script>
-        function searchTable() {
-            const input = document.getElementById("searchInput").value.toLowerCase();
-            const rows = document.querySelectorAll("#membersTable tbody tr");
+<script>
+    // 🔍 Search filter
+    function searchTable() {
+        const input = document.getElementById("searchInput").value.toLowerCase();
+        const rows = document.querySelectorAll("#membersTable tbody tr");
 
-            rows.forEach(row => {
-                const rowText = row.textContent.toLowerCase();
-                row.style.display = rowText.includes(input) ? "" : "none";
-            });
+        rows.forEach(row => {
+            const rowText = row.textContent.toLowerCase();
+            row.style.display = rowText.includes(input) ? "" : "none";
+        });
+
+        pauseAutoRefresh();
+    }
+
+    // 🔁 Old Auto-refresh removed, now use socket instead
+    let refreshPaused = false;
+    let timeoutId;
+
+    function pauseAutoRefresh() {
+        if (!refreshPaused) {
+            refreshPaused = true;
         }
-    </script>
+
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => {
+            refreshPaused = false;
+        }, 10000);
+    }
+
+    // ⚡ Real-time updates using Socket.IO
+    const socket = io(); // Automatically connects to the same server
+
+    socket.on('connect', () => {
+        console.log('✅ Connected to WebSocket server');
+    });
+
+    socket.on('new_scan', (data) => {
+        console.log('🆕 New scan received:', data.name);
+        if (!refreshPaused) {
+            window.location.reload();
+        }
+    });
+</script>
 
 </body>
 </html>
