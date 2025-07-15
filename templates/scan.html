@@ -1,28 +1,41 @@
-<!-- templates/scan.html -->
 <!DOCTYPE html>
 <html>
 <head>
   <title>QR Scanner</title>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <style>
-    body { font-family: Arial; text-align: center; padding: 20px; }
-    #reader { width: 300px; margin: auto; }
-    #result { margin-top: 20px; font-size: 18px; }
-    .output-box { margin-top: 15px; border: 1px solid #ccc; padding: 10px; display: none; }
+    body { font-family: Arial; text-align: center; padding: 20px; background: #f7f9fb; }
+    h2 { color: #333; }
+    #reader { width: 320px; margin: auto; }
+    #result {
+      margin-top: 20px;
+      padding: 15px;
+      font-size: 16px;
+      border-radius: 10px;
+      display: none;
+      max-width: 400px;
+      margin-left: auto;
+      margin-right: auto;
+      background-color: #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .success { color: green; }
+    .error { color: red; }
+    .line { margin: 6px 0; text-align: left; }
   </style>
 </head>
 <body>
   <h2>📷 Scan QR Code</h2>
   <div id="reader"></div>
-  <div id="result" class="output-box"></div>
+  <div id="result"></div>
 
   <script>
     const resultBox = document.getElementById("result");
 
-    function showResult(msg, isError = false) {
+    function showResult(html, isError = false) {
+      resultBox.className = isError ? "error" : "success";
+      resultBox.innerHTML = html;
       resultBox.style.display = "block";
-      resultBox.style.color = isError ? "red" : "green";
-      resultBox.innerHTML = msg;
     }
 
     function startScanner() {
@@ -36,7 +49,7 @@
 
           const fields = qrCodeMessage.split(",");
           if (fields.length < 5) {
-            showResult("❌ Invalid QR format", true);
+            showResult("<p class='line'>❌ Invalid QR format</p>", true);
             return;
           }
 
@@ -49,26 +62,34 @@
           formData.append("team_number", team_number);
           formData.append("team_size", team_size);
 
-          showResult("⏳ Verifying...");
+          showResult("<p class='line'>⏳ Verifying...</p>");
 
-          const response = await fetch("/scan", {
-            method: "POST",
-            body: formData
-          });
+          try {
+            const response = await fetch("/scan", {
+              method: "POST",
+              body: formData
+            });
+            const data = await response.json();
 
-          const data = await response.json();
-
-          if (data.status === "success") {
-            showResult(`
-              ✅ <b>${name}</b><br>
-              🧑‍🤝‍🧑 Team: ${data.team_number} (Size: ${data.team_size})<br>
-              📍 Zone: ${data.zone}, Hub: ${data.hub}, Table: ${data.table}<br>
-              🕒 ${data.scanned_time}
-            `);
-          } else if (data.status === "duplicate") {
-            showResult("⚠️ Proxy/Already Scanned!", true);
-          } else {
-            showResult("❌ " + data.message, true);
+            if (data.status === "success") {
+              showResult(`
+                <div class="line"><strong>Name:</strong> ${name}</div>
+                <div class="line"><strong>Role:</strong> ${role}</div>
+                <div class="line"><strong>Company:</strong> ${company}</div>
+                <div class="line"><strong>Team #:</strong> ${data.team_number}</div>
+                <div class="line"><strong>Team Size:</strong> ${data.team_size}</div>
+                <div class="line"><strong>Zone:</strong> ${data.zone}</div>
+                <div class="line"><strong>Hub:</strong> ${data.hub}</div>
+                <div class="line"><strong>Table:</strong> ${data.table}</div>
+                <div class="line"><strong>Time:</strong> ${data.scanned_time}</div>
+              `);
+            } else if (data.status === "duplicate") {
+              showResult("<p class='line'>⚠️ Proxy or Already Scanned</p>", true);
+            } else {
+              showResult(`<p class='line'>❌ ${data.message}</p>`, true);
+            }
+          } catch (err) {
+            showResult("<p class='line'>❌ Network error</p>", true);
           }
         },
         errorMessage => {
