@@ -1,19 +1,21 @@
 import gspread
-from oauth2client.service_account import ServiceAccountCredentials
-import os
+from google.oauth2.service_account import Credentials
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-CREDS_FILE = os.path.join(BASE_DIR, "google_sheets_creds.json")  # Your key file
-SHEET_NAME = "Event Attendees"  # Make sure this Google Sheet exists and shared with the service account email
+def append_member_to_sheet(data):
+    scopes = ["https://www.googleapis.com/auth/spreadsheets"]
+    creds = Credentials.from_service_account_file("service_account.json", scopes=scopes)
 
-def append_member_to_sheet(row_data):
-    try:
-        scope = ["https://spreadsheets.google.com/feeds", "https://www.googleapis.com/auth/drive"]
-        creds = ServiceAccountCredentials.from_json_keyfile_name(CREDS_FILE, scope)
-        client = gspread.authorize(creds)
+    client = gspread.authorize(creds)
+    sheet = client.open("Live Attendee Sheet").sheet1  # change if your sheet name is different
 
-        sheet = client.open(SHEET_NAME).sheet1
-        sheet.append_row(row_data)
-
-    except Exception as e:
-        print("❌ Google Sheets error:", e)
+    sheet.append_row([
+        data["name"],
+        data["role"],
+        data["company"],
+        data["team_number"],
+        data["team_size"],
+        data["zone"],
+        data["hub"],
+        data["table"],
+        data["scanned_time"]
+    ])
