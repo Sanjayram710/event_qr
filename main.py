@@ -119,9 +119,18 @@ async def scan_member(
     conn.close()
 
     # Save to Google Sheets
-    append_member_to_sheet([
-        name, role, company, team_number, team_size, zone, hub, table_no, scanned_time
-    ])
+    append_member_to_sheet({
+    "name": name,
+    "role": role,
+    "company": company,
+    "team_number": team_number,
+    "team_size": team_size,
+    "zone": zone,
+    "hub": hub,
+    "table": table_no,
+    "scanned_time": scanned_time
+})
+
 
     # Print label
     # print_attendee_label(name, role, company, zone, hub, table_no)
