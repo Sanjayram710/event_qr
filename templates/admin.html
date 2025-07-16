@@ -122,30 +122,28 @@
             <th>Scanned Time</th>
         </tr>
     </thead>
-    <tbody>
+    <tbody id="tableBody">
         {% include 'table_body.html' %}
     </tbody>
 </table>
 
 <script>
-    // 🔍 Search filter
     function searchTable() {
         const input = document.getElementById("searchInput").value.toLowerCase();
         const rows = document.querySelectorAll("#membersTable tbody tr");
-
         rows.forEach(row => {
             const rowText = row.textContent.toLowerCase();
             row.style.display = rowText.includes(input) ? "" : "none";
         });
     }
 
-    // 🔁 Refresh only the table body every 1 second
+    // Auto-update table body every 1 second without breaking search
     setInterval(() => {
         fetch("/admin/table-body")
             .then(response => response.text())
             .then(html => {
-                document.querySelector("#membersTable tbody").innerHTML = html;
-                searchTable(); // apply filter after reload
+                document.getElementById("tableBody").innerHTML = html;
+                searchTable(); // apply current search again after update
             });
     }, 1000);
 </script>
