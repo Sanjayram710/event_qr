@@ -123,19 +123,7 @@
         </tr>
     </thead>
     <tbody>
-        {% for member in scanned_members %}
-        <tr>
-            <td>{{ member[1] }}</td>
-            <td>{{ member[2] }}</td>
-            <td>{{ member[3] }}</td>
-            <td>{{ member[4] }}</td>
-            <td>{{ member[5] }}</td>
-            <td>{{ member[6] }}</td>
-            <td>{{ member[7] }}</td>
-            <td>{{ member[8] }}</td>
-            <td>{{ member[9] }}</td>
-        </tr>
-        {% endfor %}
+        {% include 'table_body.html' %}
     </tbody>
 </table>
 
@@ -149,27 +137,16 @@
             const rowText = row.textContent.toLowerCase();
             row.style.display = rowText.includes(input) ? "" : "none";
         });
-
-        pauseAutoRefresh();
     }
 
-    // ⏸ Pause refresh when typing
-    let refreshPaused = false;
-    let timeoutId;
-
-    function pauseAutoRefresh() {
-        refreshPaused = true;
-        clearTimeout(timeoutId);
-        timeoutId = setTimeout(() => {
-            refreshPaused = false;
-        }, 10000); // pause for 10 seconds
-    }
-
-    // 🔁 Auto-refresh every 1 second
+    // 🔁 Refresh only the table body every 1 second
     setInterval(() => {
-        if (!refreshPaused) {
-            window.location.reload();
-        }
+        fetch("/admin/table-body")
+            .then(response => response.text())
+            .then(html => {
+                document.querySelector("#membersTable tbody").innerHTML = html;
+                searchTable(); // apply filter after reload
+            });
     }, 1000);
 </script>
 
