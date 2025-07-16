@@ -112,17 +112,18 @@ async def scan_member(
 
     # ✅ Push to Google Sheets (protected)
     try:
-        append_member_to_sheet({
-            "name": name,
-            "role": role,
-            "company": company,
-            "team_number": team_number,
-            "team_size": team_size,
-            "zone": zone,
-            "hub": hub,
-            "table": table_no,
-            "scanned_time": scanned_time
-        })
+     print("📤 Sending to Google Sheets...")
+     append_member_to_sheet({
+    "name": name,
+    "role": role,
+    "company": company,
+    "team_number": team_number,
+    "team_size": team_size,
+    "zone": zone,
+    "hub": hub,
+    "table": table_no,
+    "scanned_time": scanned_time
+})
     except Exception as e:
         print("❌ Google Sheets Error:", e)
 
@@ -197,6 +198,20 @@ def assign_table(cursor, team_number, team_size):
                 if current + team_size <= seats_per_table:
                     return str(zone), str(hub), str(table)
     return None, None, None
+
+@app.get("/admin/table-body", response_class=HTMLResponse)
+async def admin_table_body(request: Request):
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+    c.execute("SELECT * FROM scanned_members")
+    scanned_members = c.fetchall()
+    conn.close()
+    return templates.TemplateResponse("table_body.html", {
+        "request": request,
+        "scanned_members": scanned_members
+    })
+
+
 
 @app.get("/import-members")
 def import_members_from_excel():
