@@ -122,29 +122,46 @@
             <th>Scanned Time</th>
         </tr>
     </thead>
-    <tbody id="tableBody">
-        {% include 'table_body.html' %}
+    <tbody>
+        {% for member in scanned_members %}
+        <tr>
+            <td>{{ member[1] }}</td>
+            <td>{{ member[2] }}</td>
+            <td>{{ member[3] }}</td>
+            <td>{{ member[4] }}</td>
+            <td>{{ member[5] }}</td>
+            <td>{{ member[6] }}</td>
+            <td>{{ member[7] }}</td>
+            <td>{{ member[8] }}</td>
+            <td>{{ member[9] }}</td>
+        </tr>
+        {% endfor %}
     </tbody>
 </table>
 
 <script>
+    // 🔍 Apply search filter
     function searchTable() {
         const input = document.getElementById("searchInput").value.toLowerCase();
+        localStorage.setItem("searchText", input);  // Save search in localStorage
         const rows = document.querySelectorAll("#membersTable tbody tr");
+
         rows.forEach(row => {
             const rowText = row.textContent.toLowerCase();
             row.style.display = rowText.includes(input) ? "" : "none";
         });
     }
 
-    // Auto-update table body every 1 second without breaking search
+    // 🚀 Restore search text after reload
+    window.onload = function() {
+        const savedSearch = localStorage.getItem("searchText") || "";
+        document.getElementById("searchInput").value = savedSearch;
+        searchTable();
+    };
+
+    // 🔁 Full page auto-reload every second
     setInterval(() => {
-        fetch("/admin/table-body")
-            .then(response => response.text())
-            .then(html => {
-                document.getElementById("tableBody").innerHTML = html;
-                searchTable(); // apply current search again after update
-            });
+        window.location.reload();
     }, 1000);
 </script>
 
