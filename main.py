@@ -1,4 +1,3 @@
-# main.py
 import pytz
 from fastapi import FastAPI, Request, Form
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -10,8 +9,12 @@ from datetime import datetime
 from print_label import print_attendee_label
 from google_sheets import append_member_to_sheet
 
-app = FastAPI()
+# ✅ Load .env environment variables
+from dotenv import load_dotenv
+load_dotenv()
 
+
+app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["https://event-qr-9hxm.onrender.com"],
