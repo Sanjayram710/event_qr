@@ -140,30 +140,41 @@
 </table>
 
 <script>
-    // 🔍 Apply search filter
+    let lastSearch = "";
+
     function searchTable() {
         const input = document.getElementById("searchInput").value.toLowerCase();
-        localStorage.setItem("searchText", input);  // Save search in localStorage
+        lastSearch = input;
         const rows = document.querySelectorAll("#membersTable tbody tr");
-
         rows.forEach(row => {
             const rowText = row.textContent.toLowerCase();
             row.style.display = rowText.includes(input) ? "" : "none";
         });
     }
 
-    // 🚀 Restore search text after reload
-    window.onload = function() {
-        const savedSearch = localStorage.getItem("searchText") || "";
-        document.getElementById("searchInput").value = savedSearch;
-        searchTable();
-    };
-
-    // 🔁 Full page auto-reload every second
+    // Auto-refresh tbody every second, and reapply search
     setInterval(() => {
-        window.location.reload();
+        fetch("/admin/table-body")
+            .then(response => {
+                if (!response.ok) throw new Error("Failed to fetch");
+                return response.text();
+            })
+            .then(html => {
+                const tbody = document.querySelector("#membersTable tbody");
+                const temp = document.createElement("tbody");
+                temp.innerHTML = html;
+
+                // Replace only the rows (not the tbody element itself)
+                tbody.innerHTML = temp.innerHTML;
+
+                // Reapply search after updating
+                document.getElementById("searchInput").value = lastSearch;
+                searchTable();
+            })
+            .catch(err => console.error("❌ Auto-refresh error:", err));
     }, 1000);
 </script>
+
 
 </body>
 </html>
