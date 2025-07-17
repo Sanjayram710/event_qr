@@ -125,7 +125,7 @@ async def scan_member(
     "zone": zone,
     "hub": hub,
     "table": table_no,
-    "scanned_time": scanned_time
+    "time": scanned_time
 })
     except Exception as e:
         print("❌ Google Sheets Error:", e)

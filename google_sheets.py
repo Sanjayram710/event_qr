@@ -1,5 +1,6 @@
 import os
 import json
+from datetime import datetime
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
 
@@ -19,6 +20,9 @@ def append_member_to_sheet(data: dict):
     print("🔍 [Sheets] Starting append_member_to_sheet()")
 
     try:
+        # ✅ Add timestamp before sending to Sheets
+        data["time"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
         service = build("sheets", "v4", credentials=creds)
         sheet = service.spreadsheets()
         values = [[
