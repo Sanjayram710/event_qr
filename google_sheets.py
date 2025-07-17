@@ -3,6 +3,9 @@ import json
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
 
+# ✅ Debug: Check if the environment variable is loaded
+print("✅ ENV loaded:", bool(os.getenv("GOOGLE_SERVICE_ACCOUNT")))
+
 # ✅ Correct way to load credentials from environment variable
 creds_info_str = os.getenv("GOOGLE_SERVICE_ACCOUNT")
 creds_info = json.loads(creds_info_str)  # ✅ Convert string to dict
@@ -27,7 +30,7 @@ def append_member_to_sheet(data: dict):
             data["zone"],
             data["hub"],
             data["table"],
-            data["scanned_time"]
+            data["time"]
         ]]
         body = {"values": values}
         result = sheet.values().append(
