@@ -1,347 +1,268 @@
-🎟️ Event QR — Smart Event Management & QR Check-In
 
-«A smart QR-based event registration and attendance management platform designed to make event check-in faster, simpler, and more secure.»
+# 🎟️ Event QR – Smart Hackathon Seating Allocation System
 
-🚀 About the Project
+A Python-based QR-powered hackathon management platform that simplifies team registration, seating allocation and venue navigation through automated QR generation and real-time seating information retrieval.
 
-Event QR is a smart event management platform that simplifies the entire event registration and attendance process using QR codes.
+## 🚀 About the Project
 
-Traditional event check-in often involves manual verification, long queues, paper-based registration, and inaccurate attendance records.
+Event QR is a smart hackathon seating allocation platform designed to simplify the management of large-scale hackathon events.
 
-Event QR solves this by providing each registered participant with a unique QR code that can be scanned at the event entrance for instant verification and attendance tracking.
+Traditional hackathon seating arrangements require organizers to manually assign teams to tables across multiple hubs and zones, making the process time-consuming and difficult to manage.
 
-The platform can be used for college events, hackathons, workshops, conferences, seminars, technical fests, and other large-scale events.
+Event QR streamlines this process by organizing the venue into **5 Hubs, each containing 6 Zones**, and assigning teams to designated tables based on their team size (2–6 members).
 
----
+Each registered team receives a unique QR code. When scanned, the QR code retrieves the team's assigned **Hub, Zone and Table Number**, helping participants locate their seats quickly.
 
-🎯 Problem Statement
+## 🎯 Problem Statement
 
-Managing large events manually creates several problems:
+Managing seating arrangements for large hackathons presents several challenges:
 
-- Long queues during check-in
-- Manual attendance takes time
-- Duplicate or fake registrations
-- Difficulty tracking participants
-- Paper-based records can be lost
-- Organizers have limited real-time visibility
+- Manual team registration and seating allocation.
+- Difficulty managing multiple hubs and zones.
+- Accommodating teams with different member counts.
+- Confusion in locating assigned tables.
+- Time-consuming participant data management.
+- Difficulty maintaining organized seating records.
 
-💡 Our Solution
+## 💡 Our Solution
 
-Event QR digitizes the registration and check-in workflow.
+Event QR provides a centralized platform for team registration and QR-based seating management.
 
-Participant
-     ↓
-Event Registration
-     ↓
-Unique QR Code Generated
-     ↓
-QR Code Presented at Event
-     ↓
-QR Scanner
-     ↓
-Participant Verification
-     ↓
-Attendance Recorded
-     ↓
-Event Dashboard
+The venue is structured into:
 
----
+- **5 Hubs**
+- **6 Zones per Hub**
+- **30 Zones in Total**
+- Multiple designated tables within each zone.
 
-✨ Key Features
+Teams consist of **2–6 members** and are assigned seating based on their team details and available venue capacity.
 
-👤 Participant Registration
+### System Workflow
 
-Participants can register for an event by providing the required details.
+Team Registration
+       ↓
+Enter Team Details & Member Information
+       ↓
+Import / Manage Participant Data
+       ↓
+Seating Allocation
+       ↓
+Assign Hub, Zone & Table Number
+       ↓
+Generate Unique Team QR Code
+       ↓
+Scan QR Code at Event Venue
+       ↓
+Display Assigned Seating Information
 
-🎟️ Unique QR Pass
+## ✨ Key Features
 
-A unique QR code is generated for every registered participant.
+### 👥 Team Registration & Management
+- Manage hackathon team and participant information.
+- Support teams consisting of 2–6 members.
+- Import participant information using Excel spreadsheets.
 
-📱 QR Check-In
+### 🏢 Multi-Hub & Zone Organization
+- Organize the venue into 5 hubs.
+- Manage 6 zones within each hub.
+- Maintain structured team seating information.
 
-Organizers can scan the participant's QR code during event entry.
+### 🪑 Team Seating Allocation
+- Assign teams to designated tables.
+- Organize seating based on team size and venue capacity.
+- Associate each team with its Hub, Zone and Table Number.
 
-⚡ Instant Verification
+### 🎟️ QR Code Generation
+- Generate unique QR codes for registered teams.
+- Associate QR codes with team seating information.
+- Generate QR-based identification passes.
 
-The system verifies the QR code and retrieves the participant information instantly.
+### 📱 QR-Based Seating Lookup
+- Scan a team's unique QR code.
+- Retrieve the corresponding team information.
+- Display assigned Hub, Zone and Table Number.
 
-✅ Attendance Tracking
+### 📊 Google Sheets Integration
+- Integrate Google Sheets for participant data management.
+- Synchronize and access registration information.
+- Support centralized event data handling.
 
-Successful check-ins are automatically recorded.
+### 🖨️ Automated Label Printing
+- Generate printable team identification labels.
+- Support automated printing workflows.
+- Simplify participant identification and venue organization.
 
-🚫 Duplicate Check-In Prevention
+## 🏗️ Venue Architecture
 
-The system prevents the same participant from checking in multiple times.
+The hackathon venue follows a hierarchical structure:
 
-📊 Event Dashboard
+```text
+Hackathon Venue
+│
+├── Hub 1
+│   ├── Zone 1
+│   ├── Zone 2
+│   ├── Zone 3
+│   ├── Zone 4
+│   ├── Zone 5
+│   └── Zone 6
+│
+├── Hub 2
+│   └── Zone 1 - Zone 6
+│
+├── Hub 3
+│   └── Zone 1 - Zone 6
+│
+├── Hub 4
+│   └── Zone 1 - Zone 6
+│
+└── Hub 5
+    └── Zone 1 - Zone 6
+```
 
-Organizers can view participant and attendance information from a centralized dashboard.
+**Total Venue Capacity Structure: 5 Hubs × 6 Zones = 30 Zones.**
 
-🔐 Secure Validation
+Each zone contains designated tables for hackathon teams.
 
-QR codes are validated against registered participant data before attendance is recorded.
+## 🔄 Team Seating Allocation Workflow
 
-📱 Responsive Interface
+1. **Team Registration:** Collect team names and participant details.
+2. **Member Import:** Import participant information through Excel or manage registration records.
+3. **Seating Assignment:** Assign the team to a designated table based on the seating arrangement.
+4. **Location Mapping:** Associate the team with its Hub, Zone and Table Number.
+5. **QR Generation:** Generate a unique QR code linked to the team.
+6. **QR Scanning:** Scan the team's QR code at the venue.
+7. **Seating Information:** Retrieve and display the assigned seating location.
 
-The platform can be accessed across desktop and mobile devices.
+### Example Seating Allocation
 
----
+| Team | Members | Hub | Zone | Table |
+|---|---:|---|---|---|
+| Team Alpha | 2 | Hub 1 | Zone 1 | Table 01 |
+| Team Beta | 4 | Hub 1 | Zone 2 | Table 03 |
+| Team Gamma | 6 | Hub 2 | Zone 3 | Table 05 |
+| Team Delta | 3 | Hub 3 | Zone 2 | Table 04 |
 
-🏗️ System Architecture
+*Illustrative seating assignments.*
 
-                    ┌─────────────────────┐
-                    │      Participant    │
-                    └──────────┬──────────┘
-                               │
-                               ▼
-                    ┌─────────────────────┐
-                    │ Event Registration  │
-                    └──────────┬──────────┘
-                               │
-                               ▼
-                    ┌─────────────────────┐
-                    │  QR Code Generator  │
-                    └──────────┬──────────┘
-                               │
-                               ▼
-                    ┌─────────────────────┐
-                    │    QR Code / Pass   │
-                    └──────────┬──────────┘
-                               │
-                               │ Event Entry
-                               ▼
-                    ┌─────────────────────┐
-                    │    QR Scanner       │
-                    └──────────┬──────────┘
-                               │
-                               ▼
-                    ┌─────────────────────┐
-                    │ QR Verification     │
-                    └──────────┬──────────┘
-                               │
-                               ▼
-                    ┌─────────────────────┐
-                    │ Attendance Database │
-                    └──────────┬──────────┘
-                               │
-                               ▼
-                    ┌─────────────────────┐
-                    │ Organizer Dashboard │
-                    └─────────────────────┘
+## 🛠️ Technology Stack
 
----
+| Category | Technology |
+|---|---|
+| Programming Language | Python |
+| Frontend | HTML, CSS, JavaScript |
+| Backend | Python |
+| Data Integration | Google Sheets API |
+| Participant Data Import | Excel |
+| QR Generation | Python QR Generation Library |
+| Printing | Python Printing Utilities |
+| Version Control | Git & GitHub |
+| Deployment | Render |
 
-🛠️ Tech Stack
+*Verify the exact QR library, database and backend framework from the implementation before listing them.*
 
-Category| Technology
-Frontend| HTML, CSS, JavaScript
-Backend| [Your Backend]
-Database| [Your Database]
-QR Generation| [Library Used]
-QR Scanning| [Library Used]
-Version Control| Git & GitHub
+## 📂 Project Structure
 
-«Replace the bracketed technologies with the actual technologies used in your implementation.»
-
----
-
-📂 Project Structure
-
+```text
 event_qr/
 │
-├── frontend/
-│   ├── components/
-│   ├── pages/
-│   ├── styles/
-│   └── assets/
+├── qr_codes/                 # Generated QR codes
 │
-├── backend/
-│   ├── routes/
-│   ├── models/
-│   ├── services/
-│   └── utils/
+├── static/                   # Static assets
 │
-├── database/
+├── templates/                # HTML templates
 │
-├── README.md
-├── requirements.txt
-└── .env.example
-
----
-
-⚙️ Installation & Setup
-
-Clone the Repository
-
-git clone <repository-url>
-cd event_qr
-
-Install Dependencies
-
-For Python:
-
-pip install -r requirements.txt
-
-For Node.js:
-
-npm install
-
-Configure Environment Variables
-
-Create a ".env" file and configure the required application and database settings.
-
-Run the Application
-
-Use the appropriate command for your backend.
-
-python app.py
-
-or
-
-npm start
-
----
-
-🧪 User Flow
-
-1. Register
-
-The participant enters their details and registers for the event.
-
-2. Generate QR
-
-The system generates a unique QR code associated with the participant.
-
-3. Event Entry
-
-The participant presents the QR code at the event entrance.
-
-4. Scan
-
-The organizer scans the QR code.
-
-5. Verify
-
-The system validates the participant's QR code.
-
-6. Check-In
-
-If valid, attendance is automatically recorded.
-
----
-
-🏆 Why Event QR?
-
-Event QR focuses on making event management:
-
-Faster → Smarter → More Secure → Easier to Manage
-
-Instead of spending several minutes manually verifying each participant, organizers can use QR-based verification to significantly simplify the check-in process.
-
----
-
-💡 Use Cases
-
-Event QR can be used for:
-
-- 🏫 College Events
-- 💻 Hackathons
-- 🎤 Conferences
-- 🧑‍🏫 Workshops
-- 🎓 Seminars
-- 🎪 Technical Fests
-- 🏢 Corporate Events
-- 🏆 Competitions
-- 🎵 Cultural Events
-
----
-
-👥 Team Structure
-
-This project is suitable for a 2–8 member hackathon team.
-
-For a 2-Member Team
-
-Role| Responsibility
-Member 1| Full-stack development & backend
-Member 2| QR system, UI/UX & testing
-
-For a 4-Member Team
-
-Role| Responsibility
-Member 1| Frontend & UI/UX
-Member 2| Backend & APIs
-Member 3| QR generation/scanning & database
-Member 4| Testing, integration & deployment
-
-For a 6-Member Team
-
-Role| Responsibility
-Member 1| Frontend
-Member 2| Backend
-Member 3| Database
-Member 4| QR & verification system
-Member 5| Dashboard & analytics
-Member 6| Testing, DevOps & integration
-
-For an 8-Member Team
-
-Role| Responsibility
-Member 1| Project Lead
-Member 2| Frontend Developer
-Member 3| Backend Developer
-Member 4| Database Engineer
-Member 5| QR & Verification Engineer
-Member 6| Dashboard & Analytics
-Member 7| UI/UX & Testing
-Member 8| DevOps, Deployment & Documentation
-
----
-
-🔮 Future Scope
-
-Future versions of Event QR could include:
-
-- 🤖 AI-based crowd prediction
-- 📊 Real-time attendance analytics
-- 📧 Automated email confirmation
-- 📱 Dedicated mobile application
-- 🔔 SMS/WhatsApp notifications
-- 🪪 Digital event certificates
-- 🏅 Automatic certificate generation
-- 👥 Multiple event management
-- 🔐 Role-based admin access
-- ☁️ Cloud deployment
-- 📈 Event participation analytics
-
----
-
-📸 Screenshots
-
-Add screenshots of:
-
-1. Landing Page
-2. Event Registration
-3. Generated QR Code
-4. QR Scanner
-5. Successful Check-In
-6. Admin Dashboard
-7. Attendance Analytics
-
----
-
-👨‍💻 Team
-
-Team Name: "[Your Team Name]"
-
-Team Size: 2–8 Members
-
-Built for [Hackathon Name]
-
----
-
-📜 License
-
-This project is developed for hackathon/educational purposes.
-
-Add the appropriate license if the project is intended for public or commercial use.
+├── main.py                   # Main Python application
+│
+├── generate_qr.py            # QR code generation
+│
+├── google_sheets.py          # Google Sheets integration
+│
+├── import_members.py         # Excel participant import
+│
+├── members.xlsx              # Participant information
+│
+├── print_from_sheets.py      # Printing from Sheets data
+│
+├── print_label.py            # Label printing
+│
+├── printer_listener.py       # Printer listener utility
+│
+├── generate_cert_links.py    # Certificate link generation
+│
+├── cert_links.html           # Certificate links page
+│
+├── clear_db.py               # Database cleanup utility
+│
+├── reset_db.py               # Database reset utility
+│
+├── test_backend.py           # Backend testing
+│
+├── requirements.txt          # Python dependencies
+│
+├── .gitignore
+│
+└── readme
+```
+
+## 🧪 Main Modules
+
+- **Registration Module:** Manages team and participant information.
+- **Data Import Module:** Imports participant details from Excel.
+- **Google Sheets Module:** Integrates registration and participant data.
+- **QR Generation Module:** Generates unique QR codes for teams.
+- **Seating Information Module:** Manages team seating assignments.
+- **Printing Module:** Generates and prints participant labels.
+- **Certificate Module:** Generates certificate-related links.
+
+## 🏆 Why Event QR?
+
+Event QR simplifies hackathon seating management by connecting participant registration, seating information and QR-based identification into a centralized workflow.
+
+**Structured Registration → Seating Assignment → QR Generation → Instant Seating Lookup**
+
+It reduces manual coordination and helps participants identify their assigned seating locations efficiently.
+
+## 💡 Use Cases
+
+- College Hackathons
+- Technical Festivals
+- Coding Competitions
+- Innovation Challenges
+- Workshops
+- Conferences
+- University Events
+
+## 🔮 Future Scope
+
+- Automated seating allocation optimization.
+- Real-time table availability tracking.
+- Dynamic seating reassignment.
+- Interactive hub and zone visualization.
+- Centralized multi-event management.
+- Automated email and QR pass distribution.
+- Advanced seating analytics and reports.
+- Cloud-based event management.
+
+## 📸 Screenshots
+
+Add screenshots demonstrating:
+
+1. Team Registration Interface
+2. Participant Data Management
+3. Hub and Zone Seating Arrangement
+4. Team Seating Assignment
+5. Generated QR Code
+6. QR Scanning Interface
+7. Assigned Hub, Zone and Table Display
+8. Label Printing Interface
+
+## 👨‍💻 Team
+
+**Project:** Event QR – Smart Hackathon Seating Allocation System
+
+
+
+## 📜 License
+
+Developed for hackathon and educational purposes.
